@@ -1,6 +1,9 @@
 package com.campusfix.exceptionHandler;
 
 import com.campusfix.exceptions.*;
+import com.campusfix.exceptions.BuildingNotFoundException;
+import com.campusfix.exceptions.InactiveBuildingException;
+import com.campusfix.exceptions.IssueNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
