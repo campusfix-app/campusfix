@@ -1,1 +1,16 @@
-spring.application.name=campusfix
+spring:
+  application:
+    name: campusfix
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB:campusfix}
+    username: ${POSTGRES_USER:campusfix_user}
+    password: ${POSTGRES_PASSWORD:campusfix}
+server:
+  servlet:
+    context-path: /api

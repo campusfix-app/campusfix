@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:17-alpine
     container_name: campusfix-db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-campusfix}
       POSTGRES_USER: ${POSTGRES_USER:-campusfix_user}
