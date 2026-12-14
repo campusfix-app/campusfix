@@ -1,17 +1,48 @@
 import SeverityPill from "../components/SeverityPill";
 import StatusBadge from "../components/StatusBadge";
 import { Clock } from "lucide-react";
+import {
+  Wrench,
+  Lightbulb,
+  Droplets,
+  Wifi,
+  Monitor,
+  AlertCircle,
+} from "lucide-react";
+function IssueTypeIcon({ type }) {
+  const icons = {
+    PLUMBING: Droplets,
+    ELECTRICAL: Lightbulb,
+    INTERNET: Wifi,
+    EQUIPMENT: Monitor,
+    MAINTENANCE: Wrench,
+  };
+
+  const Icon = icons[type] || AlertCircle;
+
+  return <Icon size={18} className="text-stone-600" />;
+}
 function IssueCard({ issue, hasReported }) {
   return (
     <div className="IssueCard bg-white rounded-2xl p-4 border border-black/5 shadow-sm">
-      <div className="flex items-center space-x-2">
-        <div className="w-8 h-8 bg-gray-800 rounded"></div>
-        <div className="text-sm text-gray-600">room · buildingName</div>
-        <div className="font-bold">{issue.title ?? issue.description}</div>
+      <div className="flex items-start space-x-2">
+        <div className="w-8 h-8 bg-stone-100 rounded-lg flex items-center justify-center shrink-0">
+          <IssueTypeIcon type={issue.type} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm text-gray-600">
+            {issue.room} · {issue.buildingName}
+          </div>
+
+          <h3 className="font-bold text-gray-900">
+            {issue.title ?? issue.description}
+          </h3>
+        </div>
       </div>
       <div className="text-sm text-gray-600 line-clamp-2">
         {issue.description}
       </div>
+
       <div className="flex space-x-2">
         <SeverityPill severity={issue.severity} />
         <StatusBadge status={issue.status} />
