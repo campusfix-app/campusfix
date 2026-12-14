@@ -9,15 +9,15 @@ import StaffDashboardPage from "./pages/StaffDashboardPage";
 function App() {
   return (
     <BrowserRouter>
-      <Layout>
-        <Routes>
+      <Routes>
+        <Route element={<Layout />}>
           <Route path="/" element={<FeedPage />} />
           <Route path="/report" element={<ReportIssuePage />} />
           <Route path="/issues/:id" element={<IssueDetailPage />} />
           <Route path="/staff/login" element={<StaffLoginPage />} />
           <Route path="/staff" element={<StaffDashboardPage />} />
-        </Routes>
-      </Layout>
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }
