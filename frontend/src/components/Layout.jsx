@@ -1,39 +1,75 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { Asterisk } from "lucide-react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Asterisk, Building2, LayoutGrid, Plus } from "lucide-react";
+
+// One function builds the look of every tab in the bottom nav.
+// accent = the lime "Report" button, active = the page you are on.
+function tabClass({ active = false, accent = false }) {
+  const base =
+    "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition";
+  if (accent) {
+    return `${base} bg-accent text-ink ${active ? "ring-2 ring-ink/15" : ""}`;
+  }
+  return `${base} ${active ? "bg-chip text-ink" : "text-ink/80 hover:bg-chip"}`;
+}
+
 function Layout() {
+  const { pathname } = useLocation();
+  // The Staff tab stays active on /staff/login AND /staff.
+  const onStaff = pathname.startsWith("/staff");
+
   return (
-    <div className="min-h-screen bg-[#F7F7F5] text-[#111827]">
-      <div className="max-w-xl mx-auto px-4 pb-28">
-        <header className="flex items-center justify-between py-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-[#1F2A44] rounded-lg flex items-center justify-center shrink-0">
-              <Asterisk size={16} className="text-white" />
-            </div>{" "}
-            <h1 className="font-bold text-[#1E293B]">CampusFix</h1>
+    <div className="min-h-screen bg-bg text-ink">
+      {/* Centered column: phone = full width, laptop = a narrow readable column */}
+      <div className="mx-auto max-w-xl px-4 pb-28">
+        <header className="flex items-center justify-between border-b border-line py-5">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#111827] text-white">
+              <Asterisk size={22} aria-hidden="true" />
+            </span>
+            <span className="text-2xl font-bold tracking-tight">CampusFix</span>
           </div>
-          <p className="text-xs uppercase text-muted">FACILITIES DESK</p>
+          <span className="text-xs font-semibold uppercase tracking-widest text-muted">
+            Facilities Desk
+          </span>
         </header>
 
-        <main>
+        <main className="pt-6">
+          {/* The current page (Feed, Report, ...) is shown here */}
           <Outlet />
         </main>
       </div>
-      <footer className="fixed bottom-4 left-1/2 -translate-x-1/2">
-        <div className="flex flex-row items-center gap-2 bg-white rounded-full px-4 py-2 shadow-lg">
-          <NavLink to="/" className="block text-center">
+
+      {/* Floating bottom nav, centered on phone and laptop */}
+      <nav
+        aria-label="Main"
+        className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full border border-line bg-surface p-2 shadow-lg"
+      >
+        <div className="flex items-center gap-2">
+          {/* "end" = Feed is active only on exactly "/" */}
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => tabClass({ active: isActive })}
+          >
+            <LayoutGrid size={18} aria-hidden="true" />
             Feed
           </NavLink>
+
           <NavLink
             to="/report"
-            className="block text-center bg-lime-500 text-white rounded-full px-4 py-2 shadow-lg"
+            className={({ isActive }) =>
+              tabClass({ active: isActive, accent: true })
+            }
           >
-            + Report
+            <Plus size={18} aria-hidden="true" color />+ Report
           </NavLink>
-          <NavLink to="/staff/login" className="block text-center">
+
+          <NavLink to="/staff/login" className={tabClass({ active: onStaff })}>
+            <Building2 size={18} aria-hidden="true" />
             Staff
           </NavLink>
         </div>
-      </footer>
+      </nav>
     </div>
   );
 }
