@@ -1,26 +1,3 @@
-/* 
-  make them exactly as they are in the contract or like this:{
-    id: 3,
-    areaType: "OTHER",
-    issueType: "PLUMBING",
-    severity: "LOW",
-    buildingId: 3,
-    buildingName: "Main Building",
-    room: "B365",
-    title: "Toilet Overflowing", // not in the contract yet (still undecided)
-    description: "The toilet in the main building is overflowing.",
-    photoUrl: null,
-    status: "RESOLVED",
-    reportCount: 2,
-    hasReported: false,
-    validated: true,
-    escalated: false,
-    slaDueAt: "2026-12-14T10:00:00Z",
-    statusNote: "Pipe cleared and checked.",
-    createdAt: "2026-12-13T08:00:00Z",
-    updatedAt: "2026-12-14T09:00:00Z",
-  } 
-     */
 export const mockIssues = [
   {
     id: 1,
