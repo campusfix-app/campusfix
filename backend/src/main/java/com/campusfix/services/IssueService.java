@@ -7,10 +7,7 @@ import com.campusfix.entities.dmo.Issue;
 import com.campusfix.entities.dmo.ReporterUser;
 import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.entities.enums.Severity;
-import com.campusfix.exceptions.BuildingNotFoundException;
-import com.campusfix.exceptions.InactiveBuildingException;
-import com.campusfix.exceptions.IssueNotFoundException;
-import com.campusfix.exceptions.ReporterNotFoundException;
+import com.campusfix.exceptions.*;
 import com.campusfix.mappers.IssueMapper;
 import com.campusfix.repositories.BuildingRepository;
 import com.campusfix.repositories.IssueRepository;
@@ -20,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @Transactional(readOnly = true)
@@ -46,7 +44,18 @@ public class IssueService {
         ReporterUser reporter = reporterUserRepository.findById(reporterId)
                 .orElseThrow(()-> new ReporterNotFoundException("No reporter found to report issues."));
 
+        String normalizedRoom = request.getRoom() == null || request.getRoom().isBlank() ? null : request.getRoom().trim().toUpperCase(Locale.ROOT);
+        boolean hasActiveDuplicate = issueRepository.existsByReporterIdAndBuilding_IdAndAreaTypeAndIssueTypeAndRoomIgnoreCaseAndEscalatedFalseAndStatusNot(
+                reporterId,request.getBuildingId(),request.getAreaType(),request.getIssueType(),normalizedRoom,IssueStatus.RESOLVED
+        );
+        if (hasActiveDuplicate) {
+            throw new DuplicateIssueException("Issue already reported");
+        }
+
         Issue issue = IssueMapper.INSTANCE.toEntity(request);
+        if (normalizedRoom != null) {
+            issue.setRoom(normalizedRoom);
+        }
         issue.setBuilding(building);
         issue.setStatus(IssueStatus.PENDING);
         issue.setSlaDueAt(calculateSlaDueDate(request.getSeverity()));

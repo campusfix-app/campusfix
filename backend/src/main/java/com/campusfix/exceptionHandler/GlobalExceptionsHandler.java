@@ -1,9 +1,6 @@
 package com.campusfix.exceptionHandler;
 
-import com.campusfix.exceptions.BuildingNotFoundException;
-import com.campusfix.exceptions.InactiveBuildingException;
-import com.campusfix.exceptions.IssueNotFoundException;
-import com.campusfix.exceptions.ReporterNotFoundException;
+import com.campusfix.exceptions.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -46,6 +43,10 @@ public class GlobalExceptionsHandler {
     @ExceptionHandler(ReporterNotFoundException.class)
     public ResponseEntity<Map<String,Object>> handleReporterNotFound(ReporterNotFoundException e) {
         return buildErrorResponse(HttpStatus.FORBIDDEN,e.getMessage());
+    }
+    @ExceptionHandler(DuplicateIssueException.class)
+    public ResponseEntity<Map<String,Object>> handleDuplicateIssue(DuplicateIssueException e) {
+        return buildErrorResponse(HttpStatus.CONFLICT, e.getMessage());
     }
 
 
