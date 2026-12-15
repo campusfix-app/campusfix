@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -31,7 +30,7 @@ public class IssueService {
         this.buildingRepository = buildingRepository;
     }
 
-    @Transactional(readOnly = false)
+    @Transactional()
     public IssueResponse createIssue(CreateIssueRequest request) {
         Building building = buildingRepository.findById(request.getBuildingId())
                 .orElseThrow(() -> new BuildingNotFoundException(request.getBuildingId()));

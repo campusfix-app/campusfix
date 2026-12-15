@@ -1,0 +1,86 @@
+package com.campusfix.security.service;
+
+import com.campusfix.entities.dmo.ReporterUser;
+import com.campusfix.security.dto.request.LoginRequestDTO;
+import com.campusfix.security.dto.request.RegisterRequestDTO;
+import com.campusfix.security.dto.response.UserResponseDTO;
+import com.campusfix.security.repository.ReporterUserRepository;
+import com.campusfix.security.userDetail.ReporterUserDetails;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+public class AuthService {
+    private final ReporterUserRepository reporterUserRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
+
+    public AuthService(ReporterUserRepository reporterUserRepository,PasswordEncoder passwordEncoder,
+                       AuthenticationManager authenticationManager   ) {
+        this.reporterUserRepository = reporterUserRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+
+    }
+    public UserResponseDTO register(RegisterRequestDTO request) {
+        String cleanUsername = request.username().trim().toLowerCase();
+
+        if (reporterUserRepository.existsByUsername(cleanUsername)) {
+            throw new IllegalArgumentException("Username already taken");
+        }
+        ReporterUser user = new ReporterUser();
+        user.setUsername(cleanUsername);
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setFirstName(request.firstName().trim().toLowerCase());
+        user.setLastName(request.lastName() != null ? request.lastName().trim().toLowerCase() : null );
+        user.setIsActive(Boolean.TRUE);
+
+        ReporterUser saved = reporterUserRepository.save(user);
+        return toResponse(saved);
+    }
+    public UserResponseDTO login(LoginRequestDTO request,
+                                 HttpServletRequest httpServletRequest,
+                                 HttpServletResponse httpServletResponse) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.username().trim().toLowerCase(),request.password())
+        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context,httpServletRequest,httpServletResponse);
+
+        ReporterUserDetails reporterUserDetails = (ReporterUserDetails) authentication.getPrincipal();
+
+        return toResponse(reporterUserDetails.getUser());
+
+    }
+    public void logout(HttpServletRequest request) {
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+    }
+    // helper method
+    public UserResponseDTO toResponse(ReporterUser user) {
+        return new UserResponseDTO(
+                user.getId(),
+                user.getUsername(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getIsActive()
+        );
+    }
+}
+
