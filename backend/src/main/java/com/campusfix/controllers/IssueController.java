@@ -2,8 +2,11 @@ package com.campusfix.controllers;
 
 import com.campusfix.dto.request.CreateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
+import com.campusfix.security.userDetail.ReporterUserDetails;
 import com.campusfix.services.IssueService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,14 +16,19 @@ import java.util.List;
 public class IssueController {
     private final IssueService issueService;
 
+
     public IssueController(IssueService issueService) {
         this.issueService = issueService;
     }
 
     // save issues
     @PostMapping("/create")
-    public ResponseEntity<IssueResponse> createIssue(@RequestBody CreateIssueRequest request) {
-        IssueResponse response = issueService.createIssue(request);
+    public ResponseEntity<IssueResponse> createIssue(@RequestBody CreateIssueRequest request,
+                                                     @AuthenticationPrincipal ReporterUserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        IssueResponse response = issueService.createIssue(request,userDetails.getId());
         return ResponseEntity.ok().body(response);
     }
     @GetMapping("/{id}")
