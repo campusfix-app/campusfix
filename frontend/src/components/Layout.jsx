@@ -5,7 +5,7 @@ import { Asterisk, Building2, LayoutGrid, Plus } from "lucide-react";
 // accent = the lime "Report" button, active = the page you are on.
 function tabClass({ active = false, accent = false }) {
   const base =
-    "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition";
+    "flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition";
   if (accent) {
     return `${base} bg-accent text-ink ${active ? "ring-2 ring-ink/15" : ""}`;
   }
@@ -54,14 +54,16 @@ function Layout() {
             <LayoutGrid size={18} aria-hidden="true" />
             Feed
           </NavLink>
-
+          {/* In the bottom nav, "+ Report" wraps onto two lines.
+Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instead of px-4 */}
           <NavLink
             to="/report"
             className={({ isActive }) =>
               tabClass({ active: isActive, accent: true })
             }
           >
-            <Plus size={18} aria-hidden="true" color />+ Report
+            <Plus size={18} aria-hidden="true" />
+            Report
           </NavLink>
 
           <NavLink to="/staff/login" className={tabClass({ active: onStaff })}>
