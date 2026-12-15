@@ -9,7 +9,7 @@ import {
   Camera,
 } from "lucide-react";
 import { getBuildings } from "../api/buildingsApi";
-import { checkDuplicates, confirmIssue, createIssue } from "../api/issuesApi";
+import { checkDuplicates, createIssue } from "../api/issuesApi";
 
 const ISSUE_TYPES = [
   ["ELECTRICAL", "Electrical"],
@@ -123,13 +123,8 @@ function ReportIssuePage() {
     }
   }
 
-  async function addVoice() {
-    try {
-      await confirmIssue(match.id);
-      navigate("/");
-    } catch {
-      setError("Couldn't add your report. Try again.");
-    }
+  function addVoice() {
+    navigate(`/issues/${match.id}`);
   }
 
   return (
