@@ -4,6 +4,7 @@ import com.campusfix.dto.request.CreateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
 import com.campusfix.entities.dmo.Building;
 import com.campusfix.entities.dmo.Issue;
+import com.campusfix.entities.dmo.IssueVote;
 import com.campusfix.entities.dmo.ReporterUser;
 import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.entities.enums.Severity;
@@ -11,6 +12,7 @@ import com.campusfix.exceptions.*;
 import com.campusfix.mappers.IssueMapper;
 import com.campusfix.repositories.BuildingRepository;
 import com.campusfix.repositories.IssueRepository;
+import com.campusfix.repositories.IssueVoteRepository;
 import com.campusfix.security.repository.ReporterUserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +28,16 @@ public class IssueService {
     private final IssueRepository issueRepository;
     private final BuildingRepository buildingRepository;
     private final ReporterUserRepository reporterUserRepository;
+    private final IssueVoteRepository issueVoteRepository;
 
     public IssueService(IssueRepository issueRepository,
                         BuildingRepository buildingRepository,
-                        ReporterUserRepository reporterUserRepository) {
+                        ReporterUserRepository reporterUserRepository,
+                        IssueVoteRepository issueVoteRepository) {
         this.issueRepository = issueRepository;
         this.buildingRepository = buildingRepository;
         this.reporterUserRepository = reporterUserRepository;
+        this.issueVoteRepository = issueVoteRepository;
     }
 
     @Transactional()
@@ -60,6 +65,13 @@ public class IssueService {
             if (activeIssue.getReporter().getId().equals(reporterId)) {
                 throw new DuplicateIssueException("Issue already reported");
             }
+            if (issueVoteRepository.existsByIssueIdAndReportedId(activeIssue.getId(),reporterId)) {
+                throw new DuplicateIssueException("Issue already reported");
+            }
+            IssueVote voted = new IssueVote();
+            voted.setIssueId(activeIssue.getId());
+            voted.setReportedId(reporterId);
+            issueVoteRepository.save(voted);
             issueRepository.incrementReportCount(activeIssue.getId());
             Issue updated = issueRepository.findById(activeIssue.getId())
                     .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
