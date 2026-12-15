@@ -31,13 +31,8 @@ export const mockIssues = [
     title: "Wi-Fi Connectivity Issue",
     description:
       "The Wi-Fi connection in the library is unstable and keeps dropping.",
-    areaType: "LIBRARY",
-    room: "A101",
-    buildingName: "Library",
     type: "NETWORK",
-    severity: "MEDIUM",
     status: "IN_PROGRESS",
-    escalated: false,
     reportCount: 2,
     reports: 2,
     hasReported: false,

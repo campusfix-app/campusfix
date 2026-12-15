@@ -17,6 +17,19 @@ export async function getIssues({ areaType } = {}) {
 
   return filteredIssues.map(copyIssue);
 }
+export async function getIssueById(id) {
+  await delay(300);
+
+  const issue = issues.find((item) => String(item.id) === String(id));
+
+  if (!issue) {
+    const error = new Error(`Issue not found: ${id}`);
+    error.status = 404;
+    throw error;
+  }
+
+  return copyIssue(issue);
+}
 // confirm issue increments the reportCount
 //  and returns the updated issue. If the user has
 // already reported this issue, it does not increment the count and

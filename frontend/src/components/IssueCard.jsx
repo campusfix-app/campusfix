@@ -7,11 +7,11 @@ import {
   Wifi,
   Wrench,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import OverdueBadge from "./OverdueBadge";
 import SeverityPill from "./SeverityPill";
 import StatusBadge from "./StatusBadge";
 
-// Keys are the contract's issueType values
 const ICONS = {
   ELECTRICAL: Lightbulb,
   PLUMBING: Droplets,
@@ -22,17 +22,39 @@ const ICONS = {
 };
 
 function IssueCard({ issue, onConfirm }) {
-  // wrench is the default icon if the issueType is unknown but when the issueType is known, use the corresponding icon
+  const navigate = useNavigate();
   const Icon = ICONS[issue.issueType] ?? Wrench;
-  // isResolved is true if the issue's status is "RESOLVED"
   const isResolved = issue.status === "RESOLVED";
-  // showOverdue is true if the issue has been escalated and is not resolved
   const showOverdue = issue.escalated && !isResolved;
   const disabled = issue.hasReported || isResolved;
-  const reports = issue.reportCount;
+  const buttonLabel = isResolved
+    ? "Resolved"
+    : issue.hasReported
+      ? "Reported ✓"
+      : "Me too";
+
+  function openDetails() {
+    navigate(`/issues/${issue.id}`);
+  }
+
+  function handleCardKeyDown(event) {
+    if (event.target !== event.currentTarget) return;
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openDetails();
+    }
+  }
 
   return (
-    <article className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+    <article
+      role="link"
+      tabIndex={0}
+      aria-label={`View issue: ${issue.title ?? issue.description}`}
+      onClick={openDetails}
+      onKeyDown={handleCardKeyDown}
+      className="cursor-pointer rounded-3xl border border-line bg-surface p-5 shadow-sm focus:outline-none focus:ring-2 focus:ring-ink/30"
+    >
       <div className="flex items-start gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-chip text-ink">
           <Icon size={20} aria-hidden="true" />
@@ -47,7 +69,6 @@ function IssueCard({ issue, onConfirm }) {
         </div>
       </div>
 
-      {/* Only show the description separately when there is a real title */}
       {issue.title && (
         <p className="mt-3 line-clamp-2 text-sm text-muted">
           {issue.description}
@@ -62,12 +83,16 @@ function IssueCard({ issue, onConfirm }) {
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <span className="text-sm font-medium text-muted">
-          {reports} {reports === 1 ? "report" : "reports"}
+          {issue.reportCount} {issue.reportCount === 1 ? "report" : "reports"}
         </span>
 
         <button
           type="button"
-          onClick={onConfirm}
+          onClick={(event) => {
+            event.stopPropagation();
+            onConfirm?.();
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
           disabled={disabled}
           className={`inline-flex min-h-[44px] min-w-[9rem] items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition ${
             disabled
@@ -76,7 +101,7 @@ function IssueCard({ issue, onConfirm }) {
           }`}
         >
           {!disabled && <Plus size={16} aria-hidden="true" />}
-          {issue.hasReported ? "Reported ✓" : "Me too"}
+          {buttonLabel}
         </button>
       </div>
     </article>
