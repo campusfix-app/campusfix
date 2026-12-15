@@ -1,74 +1,86 @@
-import SeverityPill from "../components/SeverityPill";
-import StatusBadge from "../components/StatusBadge";
-import { Clock } from "lucide-react";
 import {
-  Wrench,
-  Lightbulb,
+  Armchair,
   Droplets,
-  Wifi,
+  Lightbulb,
   Monitor,
-  AlertCircle,
+  Plus,
+  Wifi,
+  Wrench,
 } from "lucide-react";
-function IssueTypeIcon({ type }) {
-  const icons = {
-    PLUMBING: Droplets,
-    ELECTRICAL: Lightbulb,
-    INTERNET: Wifi,
-    EQUIPMENT: Monitor,
-    MAINTENANCE: Wrench,
-  };
+import OverdueBadge from "./OverdueBadge";
+import SeverityPill from "./SeverityPill";
+import StatusBadge from "./StatusBadge";
 
-  const Icon = icons[type] || AlertCircle;
+// Keys are the contract's issueType values
+const ICONS = {
+  ELECTRICAL: Lightbulb,
+  PLUMBING: Droplets,
+  NETWORK: Wifi,
+  EQUIPMENT: Monitor,
+  FURNITURE: Armchair,
+  OTHER: Wrench,
+};
 
-  return <Icon size={18} className="text-stone-600" />;
-}
-function IssueCard({ issue, hasReported }) {
+function IssueCard({ issue, onConfirm }) {
+  // wrench is the default icon if the issueType is unknown but when the issueType is known, use the corresponding icon
+  const Icon = ICONS[issue.issueType] ?? Wrench;
+  // isResolved is true if the issue's status is "RESOLVED"
+  const isResolved = issue.status === "RESOLVED";
+  // showOverdue is true if the issue has been escalated and is not resolved
+  const showOverdue = issue.escalated && !isResolved;
+  const disabled = issue.hasReported || isResolved;
+  const reports = issue.reportCount;
+
   return (
-    <div className="IssueCard bg-white rounded-2xl p-4 border border-black/5 shadow-sm">
-      <div className="flex items-start space-x-2">
-        <div className="w-8 h-8 bg-stone-100 rounded-lg flex items-center justify-center shrink-0">
-          <IssueTypeIcon type={issue.type} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-sm text-gray-600">
+    <article className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-chip text-ink">
+          <Icon size={20} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-muted">
             {issue.room} · {issue.buildingName}
-          </div>
-
-          <h3 className="font-bold text-gray-900">
+          </p>
+          <h3 className="text-lg font-bold leading-snug text-ink">
             {issue.title ?? issue.description}
           </h3>
         </div>
       </div>
-      <div className="text-sm text-gray-600 line-clamp-2">
-        {issue.description}
-      </div>
 
-      <div className="flex space-x-2">
+      {/* Only show the description separately when there is a real title */}
+      {issue.title && (
+        <p className="mt-3 line-clamp-2 text-sm text-muted">
+          {issue.description}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
         <SeverityPill severity={issue.severity} />
         <StatusBadge status={issue.status} />
-        {issue.escalated && (
-          <span className="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium bg-rose-100 text-rose-700 font-semibold">
-            <Clock className="w-4 h-4 mr-1" />
-            SLA Overdue
-          </span>
-        )}
+        {showOverdue && <OverdueBadge />}
       </div>
-      <div className="flex items-center justify-between mt-4">
-        <div className="text-sm text-gray-600">{issue.reports} reports</div>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-muted">
+          {reports} {reports === 1 ? "report" : "reports"}
+        </span>
+
         <button
-          className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-medium ${
-            hasReported
-              ? "bg-gray-100 text-gray-500 cursor-not-allowed"
-              : issue.status === "RESOLVED"
-                ? "bg-gray-100 text-gray-500 cursor-not-allowed"
-                : "bg-lime-500 text-white hover:bg-lime-600"
+          type="button"
+          onClick={onConfirm}
+          disabled={disabled}
+          className={`inline-flex min-h-[44px] min-w-[9rem] items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition ${
+            disabled
+              ? "cursor-not-allowed bg-chip text-muted"
+              : "bg-accent text-ink hover:brightness-95"
           }`}
-          disabled={hasReported || issue.status === "RESOLVED"}
         >
-          {hasReported ? "Reported ✓" : "Me too"}
+          {!disabled && <Plus size={16} aria-hidden="true" />}
+          {issue.hasReported ? "Reported ✓" : "Me too"}
         </button>
       </div>
-    </div>
+    </article>
   );
 }
+
 export default IssueCard;

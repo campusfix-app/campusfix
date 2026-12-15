@@ -1,30 +1,18 @@
-/* Create src/components/SeverityPill.jsx:
-Takes severity (LOW, MEDIUM, HIGH) and renders a rounded pill:
-HIGH → urgent red/rose tint (bg-rose-100 text-rose-700 font-semibold) — "High"
-MEDIUM → warm neutral/amber tint (bg-stone-100 text-stone-700) — "Medium"
-LOW → soft gray tint (bg-stone-100 text-stone-500) — "Low"*/
+const styles = {
+  LOW: { label: "Low", dot: "bg-stone-400" },
+  MEDIUM: { label: "Medium", dot: "bg-amber-500" },
+  HIGH: { label: "High", dot: "bg-red-500" },
+};
 
 function SeverityPill({ severity }) {
+  const s = styles[severity] ?? { label: severity, dot: "bg-stone-400" };
+
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${
-        severity === "HIGH"
-          ? "bg-rose-100 text-rose-700 font-semibold"
-          : severity === "MEDIUM"
-            ? "bg-stone-100 text-stone-700"
-            : severity === "LOW"
-              ? "bg-stone-100 text-stone-500"
-              : ""
-      }`}
-    >
-      {severity === "HIGH"
-        ? "High"
-        : severity === "MEDIUM"
-          ? "Medium"
-          : severity === "LOW"
-            ? "Low"
-            : ""}
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-sm font-semibold text-stone-800">
+      <span className={`h-2 w-2 rounded-full ${s.dot}`} aria-hidden="true" />
+      {s.label}
     </span>
   );
 }
+
 export default SeverityPill;

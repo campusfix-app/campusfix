@@ -5,5 +5,9 @@
   --color-text: #111827;
   --color-muted: #6b7280;
   --color-lime: #c8f135;
+  --color-ink: #111827;
+  --color-line: #e3e5dd;
+  --color-chip: #f0f1eb;
+  --color-accent: #c5f22e;
   --font-sans: "Inter", sans-serif;
 }
