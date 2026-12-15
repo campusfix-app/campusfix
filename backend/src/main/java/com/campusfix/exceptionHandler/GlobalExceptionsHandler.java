@@ -48,6 +48,10 @@ public class GlobalExceptionsHandler {
     public ResponseEntity<Map<String,Object>> handleDuplicateIssue(DuplicateIssueException e) {
         return buildErrorResponse(HttpStatus.CONFLICT, e.getMessage());
     }
+    @ExceptionHandler(UsernameAlreadyExists.class)
+    public ResponseEntity<Map<String,Object>> handleUsernameExists(UsernameAlreadyExists e) {
+        return buildErrorResponse(HttpStatus.CONFLICT,e.getMessage());
+    }
 
 
     // helper method

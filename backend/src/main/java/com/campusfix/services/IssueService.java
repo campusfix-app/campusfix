@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -50,6 +51,19 @@ public class IssueService {
         );
         if (hasActiveDuplicate) {
             throw new DuplicateIssueException("Issue already reported");
+        }
+        Optional<Issue> existingIssue = issueRepository.findActiveMatchingIssue(
+                request.getBuildingId(),request.getAreaType(),request.getIssueType(),normalizedRoom
+        );
+        if (existingIssue.isPresent()) {
+            Issue activeIssue = existingIssue.get();
+            if (activeIssue.getReporter().getId().equals(reporterId)) {
+                throw new DuplicateIssueException("Issue already reported");
+            }
+            issueRepository.incrementReportCount(activeIssue.getId());
+            Issue updated = issueRepository.findById(activeIssue.getId())
+                    .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
+            return IssueMapper.INSTANCE.toResponse(updated);
         }
 
         Issue issue = IssueMapper.INSTANCE.toEntity(request);
