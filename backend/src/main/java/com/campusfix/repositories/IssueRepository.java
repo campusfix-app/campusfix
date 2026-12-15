@@ -5,7 +5,12 @@ import com.campusfix.entities.enums.AreaType;
 import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.entities.enums.IssueType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
 
 @Repository
 public interface IssueRepository extends JpaRepository<Issue,Long> {
@@ -17,5 +22,25 @@ public interface IssueRepository extends JpaRepository<Issue,Long> {
             String room,
             IssueStatus excludedStatus
     );
+    @Query("""
+        SELECT i FROM Issue i
+        WHERE i.building.id = :buildingId
+          AND i.areaType = :areaType
+          AND i.issueType = :issueType
+          AND UPPER(TRIM(i.room)) = :room
+          AND i.status <> com.campusfix.entities.enums.IssueStatus.RESOLVED
+          AND i.escalated = false
+        ORDER BY i.audit.createdAt DESC LIMIT 1
+        """)
+    Optional<Issue> findActiveMatchingIssue(
+            @Param("buildingId") Long buildingId,
+            @Param("areaType") AreaType areaType,
+            @Param("issueType") IssueType issueType,
+            @Param("room") String room
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Issue i SET i.reportCount = i.reportCount + 1 WHERE i.id = :issueId")
+    int incrementReportCount(@Param("issueId") Long issueId);
 
 }

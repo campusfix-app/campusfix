@@ -1,6 +1,7 @@
 package com.campusfix.security.service;
 
 import com.campusfix.entities.dmo.ReporterUser;
+import com.campusfix.exceptions.UsernameAlreadyExists;
 import com.campusfix.security.dto.request.LoginRequestDTO;
 import com.campusfix.security.dto.request.RegisterRequestDTO;
 import com.campusfix.security.dto.response.UserResponseDTO;
@@ -37,7 +38,7 @@ public class AuthService {
         String cleanUsername = request.username().trim().toLowerCase();
 
         if (reporterUserRepository.existsByUsername(cleanUsername)) {
-            throw new IllegalArgumentException("Username already taken");
+            throw new UsernameAlreadyExists("Username already taken");
         }
         ReporterUser user = new ReporterUser();
         user.setUsername(cleanUsername);
