@@ -19,6 +19,7 @@ public interface IssueMapper {
     @Mapping(target = "slaDueAt", ignore = true)
     @Mapping(target = "statusNote", ignore = true)
     @Mapping(target = "audit", ignore = true)
+    @Mapping(target = "reporter",ignore = true)
     Issue toEntity(CreateIssueRequest request);
 
     @Mapping(source = "building.id", target = "buildingId")

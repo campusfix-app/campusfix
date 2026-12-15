@@ -1,6 +1,7 @@
 -- V3__create_issues_table.sql
 CREATE TABLE issues (
                         id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                        reporter_id BIGINT NOT NULL REFERENCES reporter_users(id),
                         area_type VARCHAR(20) NOT NULL,
                         issue_type VARCHAR(20) NOT NULL,
                         severity VARCHAR(20) NOT NULL,

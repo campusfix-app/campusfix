@@ -24,6 +24,10 @@ public class Issue extends BaseEntity {
     @JoinColumn(name = "building_id",nullable = false)
     private Building building;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reporter_id", nullable = false)
+    private ReporterUser reporter;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "area_type",nullable = false,length = 20)
     private AreaType areaType;

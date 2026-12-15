@@ -4,17 +4,19 @@ import com.campusfix.dto.request.CreateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
 import com.campusfix.entities.dmo.Building;
 import com.campusfix.entities.dmo.Issue;
+import com.campusfix.entities.dmo.ReporterUser;
 import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.entities.enums.Severity;
 import com.campusfix.exceptions.BuildingNotFoundException;
 import com.campusfix.exceptions.InactiveBuildingException;
 import com.campusfix.exceptions.IssueNotFoundException;
+import com.campusfix.exceptions.ReporterNotFoundException;
 import com.campusfix.mappers.IssueMapper;
 import com.campusfix.repositories.BuildingRepository;
 import com.campusfix.repositories.IssueRepository;
+import com.campusfix.security.repository.ReporterUserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -24,23 +26,31 @@ import java.util.List;
 public class IssueService {
     private final IssueRepository issueRepository;
     private final BuildingRepository buildingRepository;
+    private final ReporterUserRepository reporterUserRepository;
 
-    public IssueService(IssueRepository issueRepository,BuildingRepository buildingRepository) {
+    public IssueService(IssueRepository issueRepository,
+                        BuildingRepository buildingRepository,
+                        ReporterUserRepository reporterUserRepository) {
         this.issueRepository = issueRepository;
         this.buildingRepository = buildingRepository;
+        this.reporterUserRepository = reporterUserRepository;
     }
 
     @Transactional()
-    public IssueResponse createIssue(CreateIssueRequest request) {
+    public IssueResponse createIssue(CreateIssueRequest request,Long reporterId) {
         Building building = buildingRepository.findById(request.getBuildingId())
                 .orElseThrow(() -> new BuildingNotFoundException(request.getBuildingId()));
         if (!Boolean.TRUE.equals(building.getIsActive())) {
             throw new InactiveBuildingException(building.getId());
         }
+        ReporterUser reporter = reporterUserRepository.findById(reporterId)
+                .orElseThrow(()-> new ReporterNotFoundException("No reporter found to report issues."));
+
         Issue issue = IssueMapper.INSTANCE.toEntity(request);
         issue.setBuilding(building);
         issue.setStatus(IssueStatus.PENDING);
         issue.setSlaDueAt(calculateSlaDueDate(request.getSeverity()));
+        issue.setReporter(reporter);
         Issue saved = issueRepository.save(issue);
         return IssueMapper.INSTANCE.toResponse(saved);
 
