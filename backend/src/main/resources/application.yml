@@ -12,5 +12,11 @@ spring:
     username: ${POSTGRES_USER:campusfix_user}
     password: ${POSTGRES_PASSWORD:campusfix}
 server:
+  address: 0.0.0.0
+  port: 8080
   servlet:
     context-path: /api
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
