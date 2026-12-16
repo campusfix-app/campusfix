@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Clock3, Layers, X } from "lucide-react";
 import { confirmIssue, getIssues } from "../api/issuesApi";
 import IssueCard from "../components/IssueCard";
-import { useNavigate } from "react-router-dom";
-import { isLoggedIn, logout } from "../utils/auth";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const FILTERS = [
   { label: "All", value: "ALL" },
@@ -55,9 +55,16 @@ function SkeletonCard() {
 
 function FeedPage() {
   const navigate = useNavigate();
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
+  const location = useLocation();
+  const { isLoggedIn, loading: authLoading, logout } = useAuth();
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch {
+      // Clear the local auth state and return to the feed even if logout fails.
+    }
+    navigate("/");
   }
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -121,8 +128,8 @@ function FeedPage() {
   const filterLabel = FILTERS.find((f) => f.value === filter)?.label;
 
   async function handleConfirm(issueId) {
-    if (!isLoggedIn()) {
-      navigate("/login");
+    if (!isLoggedIn) {
+      navigate("/login", { state: { from: location } });
       return;
     }
     try {
@@ -156,15 +163,23 @@ function FeedPage() {
           </p>
         </div>
 
-        {isLoggedIn() && (
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="min-h-[44px] rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
-          >
-            Logout
-          </button>
-        )}
+        {!authLoading &&
+          (isLoggedIn ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="min-h-[44px] rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
+            >
+              Log in
+            </Link>
+          ))}
       </div>
 
       <section aria-label="Issue statistics" className="grid grid-cols-2 gap-3">
