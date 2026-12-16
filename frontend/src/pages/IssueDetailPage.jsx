@@ -5,6 +5,8 @@ import { confirmIssue, getIssueById } from "../api/issuesApi";
 import OverdueBadge from "../components/OverdueBadge";
 import SeverityPill from "../components/SeverityPill";
 import StatusBadge from "../components/StatusBadge";
+import { useNavigate } from "react-router-dom";
+import { isLoggedIn } from "../utils/auth";
 
 function IssueDetailPage() {
   const { id } = useParams();
@@ -17,7 +19,7 @@ function IssueDetailPage() {
   const loading = loadedIssue.id !== id;
   const issue = loading ? null : loadedIssue.issue;
   const notFound = !loading && loadedIssue.notFound;
-
+  const navigate = useNavigate();
   useEffect(() => {
     let cancelled = false;
 
@@ -41,6 +43,10 @@ function IssueDetailPage() {
   }, [id]);
 
   async function handleConfirm() {
+    if (!isLoggedIn()) {
+      navigate("/login");
+      return;
+    }
     try {
       setError("");
       const result = await confirmIssue(id);

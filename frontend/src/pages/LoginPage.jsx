@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/authApi";
 import { motion } from "framer-motion";
+import { saveAuth } from "../utils/auth";
 
 function LoginPage() {
-  const [userName, setUserName] = useState("");
+  const routeLocation = useLocation();
+  const [userName, setUserName] = useState(routeLocation.state?.userName ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -16,7 +18,9 @@ function LoginPage() {
     event.preventDefault();
 
     if (!userName.trim() || !password) {
-      setError("Please enter your username and password.");
+      setError(
+        "Please enter the username and password you used to create your account. If you haven't registered yet, create an account first.",
+      );
       return;
     }
 
@@ -24,10 +28,21 @@ function LoginPage() {
     setIsLoading(true);
 
     try {
-      await loginUser({ userName: userName.trim(), password });
+      const result = await loginUser({
+        userName: userName.trim(),
+        password,
+      });
+
+      saveAuth(result);
       navigate("/");
-    } catch {
-      setError("We couldn't log you in. Please try again.");
+    } catch (error) {
+      if (error?.message === "Invalid username or password.") {
+        setError(
+          "No account matches those details. Please create an account first, or enter the username and password you used when registering.",
+        );
+      } else {
+        setError("We couldn't connect to the login service. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }
