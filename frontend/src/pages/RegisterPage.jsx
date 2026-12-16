@@ -41,15 +41,19 @@ function RegisterPage() {
     setIsLoading(true);
 
     try {
-      await registerUser({
+      const result = await registerUser({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         userName: userName.trim(),
         password,
       });
-      navigate("/");
-    } catch {
-      setShowConnectionToast(true);
+
+      navigate("/login");
+    } catch (error) {
+      setShowConnectionToast(false);
+      setFormError(
+        error.message || "Couldn't create your account. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }

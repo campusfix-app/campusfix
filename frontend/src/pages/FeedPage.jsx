@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Clock3, Layers, X } from "lucide-react";
 import { confirmIssue, getIssues } from "../api/issuesApi";
 import IssueCard from "../components/IssueCard";
+import { useNavigate } from "react-router-dom";
+import { isLoggedIn, logout } from "../utils/auth";
 
 const FILTERS = [
   { label: "All", value: "ALL" },
@@ -52,6 +54,11 @@ function SkeletonCard() {
 }
 
 function FeedPage() {
+  const navigate = useNavigate();
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false); // the list failed to load
@@ -114,6 +121,10 @@ function FeedPage() {
   const filterLabel = FILTERS.find((f) => f.value === filter)?.label;
 
   async function handleConfirm(issueId) {
+    if (!isLoggedIn()) {
+      navigate("/login");
+      return;
+    }
     try {
       // The API returns { submissionOutcome, message, issue }
       const result = await confirmIssue(issueId);
@@ -135,13 +146,25 @@ function FeedPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight text-ink">
-          Campus issues
-        </h1>
-        <p className="mt-1 text-base text-muted">
-          See what's broken and add your voice.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight text-ink">
+            Campus issues
+          </h1>
+          <p className="mt-1 text-base text-muted">
+            See what's broken and add your voice.
+          </p>
+        </div>
+
+        {isLoggedIn() && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="min-h-[44px] rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
+          >
+            Logout
+          </button>
+        )}
       </div>
 
       <section aria-label="Issue statistics" className="grid grid-cols-2 gap-3">
