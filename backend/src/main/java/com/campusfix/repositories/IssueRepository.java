@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -43,4 +46,18 @@ public interface IssueRepository extends JpaRepository<Issue,Long> {
     @Query("UPDATE Issue i SET i.reportCount = i.reportCount + 1 WHERE i.id = :issueId")
     int incrementReportCount(@Param("issueId") Long issueId);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE Issue i
+        SET i.escalated = true
+        WHERE i.escalated = false
+          AND i.slaDueAt IS NOT NULL
+          AND i.slaDueAt < :now
+          AND i.status NOT IN :terminalStatuses
+        """)
+    int escalateOverdueIssues(
+            @Param("now") Instant now,
+            @Param("terminalStatuses") Collection<IssueStatus> terminalStatuses
+    );
+    List<Issue> findByEscalatedFalse();
 }

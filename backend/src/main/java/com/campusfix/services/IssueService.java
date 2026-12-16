@@ -14,6 +14,7 @@ import com.campusfix.repositories.BuildingRepository;
 import com.campusfix.repositories.IssueRepository;
 import com.campusfix.repositories.IssueVoteRepository;
 import com.campusfix.security.repository.ReporterUserRepository;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
@@ -25,6 +26,8 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 public class IssueService {
+
+    private static final List<IssueStatus> TERMINAL_STATUSES = List.of(IssueStatus.RESOLVED,IssueStatus.REJECTED);
     private final IssueRepository issueRepository;
     private final BuildingRepository buildingRepository;
     private final ReporterUserRepository reporterUserRepository;
@@ -40,8 +43,9 @@ public class IssueService {
         this.issueVoteRepository = issueVoteRepository;
     }
 
-    @Transactional()
+    @Transactional
     public IssueResponse createIssue(CreateIssueRequest request,Long reporterId) {
+        escalateOverdueIssuesIfNeeded();
         Building building = buildingRepository.findById(request.getBuildingId())
                 .orElseThrow(() -> new BuildingNotFoundException(request.getBuildingId()));
         if (!Boolean.TRUE.equals(building.getIsActive())) {
@@ -92,7 +96,7 @@ public class IssueService {
     }
     @Transactional(readOnly = true)
     public List<IssueResponse> getAllIssues() {
-        return issueRepository.findAll()
+        return issueRepository.findByEscalatedFalse()
                 .stream()
                 .map(IssueMapper.INSTANCE::toResponse)
                 .toList();
@@ -116,6 +120,11 @@ public class IssueService {
             case MEDIUM -> now.plus(Duration.ofDays(3));
             case LOW -> now.plus(Duration.ofDays(7));
         };
+    }
+    @Transactional
+    @Scheduled(fixedDelay = 60000)
+    public int escalateOverdueIssuesIfNeeded() {
+        return issueRepository.escalateOverdueIssues(Instant.now(),TERMINAL_STATUSES);
     }
 
 
