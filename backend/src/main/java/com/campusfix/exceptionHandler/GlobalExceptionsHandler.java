@@ -7,6 +7,11 @@ import com.campusfix.exceptions.IssueNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AccountExpiredException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,7 +36,7 @@ public class GlobalExceptionsHandler {
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String,Object>> handleUnReadable(HttpMessageNotReadableException e) {
-        return buildErrorResponse(HttpStatus.BAD_REQUEST,e.getMessage());
+        return buildErrorResponse(HttpStatus.BAD_REQUEST,"Malformed request body");
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String,Object>> handlerMethodArgumentNotValid(MethodArgumentNotValidException e) {
@@ -54,6 +59,29 @@ public class GlobalExceptionsHandler {
     @ExceptionHandler(UsernameAlreadyExists.class)
     public ResponseEntity<Map<String,Object>> handleUsernameExists(UsernameAlreadyExists e) {
         return buildErrorResponse(HttpStatus.CONFLICT,e.getMessage());
+    }
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<Map<String,Object>> handleBadCredential(BadCredentialsException e) {
+        return buildErrorResponse(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+    }
+    @ExceptionHandler(UsernameNotFoundException.class)
+    public ResponseEntity<Map<String,Object>> handleUsernameNotFound(UsernameNotFoundException e) {
+        return buildErrorResponse(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+    }
+    
+    @ExceptionHandler(AccountExpiredException.class)
+    public ResponseEntity<Map<String,Object>> handleExpiredAccount(AccountExpiredException e) {
+        return buildErrorResponse(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String,Object>> handleAuthenticationException(AuthenticationException e) {
+        return buildErrorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String,Object>> handleAccessDenied(AccessDeniedException e) {
+        return buildErrorResponse(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
 
