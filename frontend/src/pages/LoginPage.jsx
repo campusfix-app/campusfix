@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/authApi";
+import { motion } from "framer-motion";
 
 function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -14,8 +15,8 @@ function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+    if (!userName.trim() || !password) {
+      setError("Please enter your username and password.");
       return;
     }
 
@@ -23,7 +24,7 @@ function LoginPage() {
     setIsLoading(true);
 
     try {
-      await loginUser({ email: email.trim(), password });
+      await loginUser({ userName: userName.trim(), password });
       navigate("/");
     } catch {
       setError("We couldn't log you in. Please try again.");
@@ -33,7 +34,13 @@ function LoginPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md">
+    <motion.section
+      initial={{ opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -40 }}
+      transition={{ duration: 0.3, ease: "easeInOut" }}
+      className="mx-auto max-w-md"
+    >
       <h1 className="mb-5 text-3xl font-bold tracking-tight">Welcome back</h1>
 
       <form
@@ -41,17 +48,17 @@ function LoginPage() {
         className="space-y-5 rounded-2xl border border-black/5 bg-white p-5 shadow-sm"
       >
         <div className="space-y-2">
-          <label htmlFor="email" className="block text-sm font-semibold">
-            Email
+          <label htmlFor="userName" className="block text-sm font-semibold">
+            Username
           </label>
           <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@gmail.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            id="userName"
+            name="userName"
+            type="text"
+            autoComplete="username"
+            placeholder="Enter your username"
+            value={userName}
+            onChange={(event) => setUserName(event.target.value)}
             className="min-h-[44px] w-full rounded-xl border border-line bg-white px-3 text-base outline-none transition focus:border-ink/50 focus:ring-2 focus:ring-lime/50"
           />
         </div>
@@ -110,7 +117,7 @@ function LoginPage() {
           Create an account
         </Link>
       </p>
-    </section>
+    </motion.section>
   );
 }
 
