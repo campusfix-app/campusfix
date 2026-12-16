@@ -1,43 +1,18 @@
 import { delay, mockIssues } from "./client";
 import { normalizeRoom } from "../utils/room";
-import { getBuildings } from "./buildingsApi";
-import { getUser } from "../utils/auth";
+import { apiRequest } from "./client";
 
 const issues = mockIssues;
-
-// Give each user their own list of issues they have confirmed.
-function getUserStorageKey() {
-  const user = getUser();
-  const identity = user?.id ?? user?.userName ?? "guest";
-
-  return `campusfix_reported_issues_${identity}`;
-}
-
-// Read the current user's confirmed issue IDs.
-function getReportedIssueIds() {
-  try {
-    const saved = sessionStorage.getItem(getUserStorageKey());
-    const parsed = JSON.parse(saved || "[]");
-
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return [];
-  }
-}
+const reportedIssueIds = new Set();
 
 // Check whether the current user has already confirmed an issue.
 function hasCurrentUserReported(issueId) {
-  return getReportedIssueIds().includes(String(issueId));
+  return reportedIssueIds.has(String(issueId));
 }
 
 // Add an issue to the current user's confirmed list.
 function markIssueAsReported(issueId) {
-  if (!getUser()) return;
-
-  const reportedIds = new Set(getReportedIssueIds());
-  reportedIds.add(String(issueId));
-
-  sessionStorage.setItem(getUserStorageKey(), JSON.stringify([...reportedIds]));
+  reportedIssueIds.add(String(issueId));
 }
 
 // Return a copy with hasReported calculated for the current user.
@@ -49,29 +24,13 @@ function copyIssue(issue) {
 }
 
 // Get all issues, optionally filtered by area type.
-export async function getIssues({ areaType } = {}) {
-  await delay(400);
-
-  const filteredIssues = areaType
-    ? issues.filter((issue) => issue.areaType === areaType)
-    : issues;
-
-  return filteredIssues.map(copyIssue);
+export async function getIssues() {
+  return apiRequest("/issue/all");
 }
 
 // Get one issue by ID.
 export async function getIssueById(id) {
-  await delay(300);
-
-  const issue = issues.find((item) => String(item.id) === String(id));
-
-  if (!issue) {
-    const error = new Error(`Issue not found: ${id}`);
-    error.status = 404;
-    throw error;
-  }
-
-  return copyIssue(issue);
+  return apiRequest(`/issue/${id}`);
 }
 
 // Confirm an issue.
@@ -118,46 +77,31 @@ export async function checkDuplicates({ buildingId, room, issueType }) {
   );
 }
 
-const SLA_HOURS = {
-  HIGH: 4,
-  MEDIUM: 24,
-  LOW: 72,
-};
-
-// Create a new issue.
+// Create a new issue in the backend.
 export async function createIssue(payload) {
-  const building = (await getBuildings()).find(
-    (item) => item.id === payload.buildingId,
-  );
+  const {
+    buildingId,
+    areaType,
+    issueType,
+    severity,
+    room,
+    description,
+    photoUrl,
+  } = payload;
+  const descriptionWithTitle = payload.title?.trim()
+    ? `${payload.title.trim()}\n\n${description.trim()}`
+    : description;
 
-  const now = new Date();
-
-  const issue = {
-    id: Date.now(),
-    ...payload,
-    room: normalizeRoom(payload.room),
-    buildingName: building?.name ?? "Unknown",
-    status: "PENDING",
-    reportCount: 1,
-    hasReported: false,
-    validated: false,
-    escalated: false,
-    slaDueAt: new Date(
-      now.getTime() + SLA_HOURS[payload.severity] * 3600000,
-    ).toISOString(),
-    statusNote: null,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
-  };
-
-  mockIssues.unshift(issue);
-
-  // The creator's initial report counts as their confirmation.
-  markIssueAsReported(issue.id);
-
-  return {
-    submissionOutcome: "CREATED",
-    message: "Report submitted!",
-    issue: copyIssue(issue),
-  };
+  return apiRequest("/issue/create", {
+    method: "POST",
+    body: JSON.stringify({
+      buildingId,
+      areaType,
+      issueType,
+      severity,
+      room: normalizeRoom(room),
+      description: descriptionWithTitle,
+      photoUrl,
+    }),
+  });
 }

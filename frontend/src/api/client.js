@@ -1,3 +1,53 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+// Send requests to the Spring Boot backend.
+export async function apiRequest(path, options = {}) {
+  if (!API_BASE_URL) {
+    throw new Error("VITE_API_BASE_URL is not configured.");
+  }
+
+  const headers = new Headers(options.headers ?? {});
+
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+
+  if (!isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers,
+  });
+
+  const responseText = await response.text();
+  let data = null;
+
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      data = responseText;
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof data === "object" && data !== null
+        ? data.message || data.error
+        : data;
+
+    const error = new Error(
+      message || `Request failed with status ${response.status}`,
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+}
+
 export const mockIssues = [
   {
     id: 1,

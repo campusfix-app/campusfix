@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { loginUser } from "../api/authApi";
 import { motion } from "framer-motion";
-import { saveAuth } from "../utils/auth";
+import { useAuth } from "../context/AuthContext";
 
 function LoginPage() {
   const routeLocation = useLocation();
@@ -13,6 +12,7 @@ function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -28,13 +28,12 @@ function LoginPage() {
     setIsLoading(true);
 
     try {
-      const result = await loginUser({
+      await login({
         userName: userName.trim(),
         password,
       });
 
-      saveAuth(result);
-      navigate("/");
+      navigate(routeLocation.state?.from?.pathname ?? "/");
     } catch (error) {
       if (error?.message === "Invalid username or password.") {
         setError(

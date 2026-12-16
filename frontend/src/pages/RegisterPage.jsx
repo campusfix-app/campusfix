@@ -18,7 +18,6 @@ function RegisterPage() {
   const [showConnectionToast, setShowConnectionToast] = useState(false);
   const navigate = useNavigate();
 
-  const userNameIsInvalid = userName.trim().length < 3;
   const passwordsDoNotMatch = confirmTouched && confirmPassword !== password;
 
   async function handleSubmit(event) {
@@ -41,7 +40,7 @@ function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const result = await registerUser({
+      await registerUser({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         userName: userName.trim(),

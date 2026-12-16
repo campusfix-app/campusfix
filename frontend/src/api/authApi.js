@@ -1,87 +1,54 @@
-// Temporary mock accounts until backend authentication is connected.
-const mockUsers = [];
+import { apiRequest } from "./client";
 
-export function loginUser({ userName, password }) {
-  if (!userName?.trim() || !password) {
-    return Promise.reject(new Error("Username and password are required."));
-  }
-
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      const account = mockUsers.find(
-        (user) =>
-          user.userName.toLowerCase() === userName.trim().toLowerCase() &&
-          user.password === password,
-      );
-
-      if (!account) {
-        reject(new Error("Invalid username or password."));
-        return;
-      }
-
-      resolve({
-        token: `mock-jwt-${account.id}`,
-        user: {
-          id: account.id,
-          firstName: account.firstName,
-          lastName: account.lastName,
-          fullName: account.fullName,
-          userName: account.userName,
-          role: "STUDENT",
-        },
-      });
-    }, 400);
-  });
+// Backend user -> the shape our UI uses
+function toUser(dto) {
+  return {
+    id: dto.id,
+    firstName: dto.firstName,
+    lastName: dto.lastName,
+    fullName: `${dto.firstName} ${dto.lastName ?? ""}`.trim(),
+    userName: dto.username,
+    role: "STUDENT", // TODO: use dto.role when Kena adds it
+  };
 }
 
-export function registerUser({ firstName, lastName, userName, password }) {
-  if (!firstName?.trim() || !userName?.trim() || !password) {
-    return Promise.reject(
-      new Error("First name, username, and password are required."),
-    );
-  }
-
-  if (password.length < 8) {
-    return Promise.reject(
-      new Error("Password must contain at least 8 characters."),
-    );
-  }
-
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      const usernameExists = mockUsers.some(
-        (user) => user.userName.toLowerCase() === userName.trim().toLowerCase(),
-      );
-
-      if (usernameExists) {
-        reject(new Error("Username already exists."));
-        return;
-      }
-
-      const fullName = `${firstName.trim()} ${lastName?.trim() || ""}`.trim();
-
-      const account = {
-        id: mockUsers.length + 1,
-        firstName: firstName.trim(),
-        lastName: lastName?.trim() || "",
-        fullName,
-        userName: userName.trim(),
-        password,
-      };
-
-      mockUsers.push(account);
-
-      resolve({
-        token: `mock-jwt-${account.id}`,
-        user: {
-          id: account.id,
-          firstName: account.firstName,
-          lastName: account.lastName,
-          fullName: account.fullName,
-          userName: account.userName,
-          role: "STUDENT",
-        },
-      });
-    }, 400);
+export async function registerUser({
+  firstName,
+  lastName,
+  userName,
+  password,
+}) {
+  const dto = await apiRequest("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ username: userName, password, firstName, lastName }),
   });
+  return { user: toUser(dto) };
+}
+
+export async function loginUser({ userName, password }) {
+  try {
+    const dto = await apiRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username: userName, password }),
+    });
+    return { user: toUser(dto) };
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      throw new Error("Invalid username or password.", { cause: error });
+    }
+    throw error;
+  }
+}
+
+export async function getCurrentUser() {
+  try {
+    return toUser(await apiRequest("/auth/me"));
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) return null;
+    throw error;
+  }
+}
+
+export async function logoutUser() {
+  await apiRequest("/auth/logout", { method: "POST" });
 }
