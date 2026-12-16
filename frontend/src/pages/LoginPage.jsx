@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { loginUser } from "../api/authApi";
+
+function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    if (!email.trim() || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
+
+    setError("");
+    setIsLoading(true);
+
+    try {
+      await loginUser({ email: email.trim(), password });
+      navigate("/");
+    } catch {
+      setError("We couldn't log you in. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <section className="mx-auto max-w-md">
+      <h1 className="mb-5 text-3xl font-bold tracking-tight">Welcome back</h1>
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5 rounded-2xl border border-black/5 bg-white p-5 shadow-sm"
+      >
+        <div className="space-y-2">
+          <label htmlFor="email" className="block text-sm font-semibold">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@gmail.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="min-h-[44px] w-full rounded-xl border border-line bg-white px-3 text-base outline-none transition focus:border-ink/50 focus:ring-2 focus:ring-lime/50"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="password" className="block text-sm font-semibold">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-line bg-white px-3 pr-12 text-base outline-none transition focus:border-ink/50 focus:ring-2 focus:ring-lime/50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              {showPassword ? (
+                <EyeOff size={19} aria-hidden="true" />
+              ) : (
+                <Eye size={19} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm font-medium text-red-600">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="min-h-[44px] w-full rounded-xl bg-[#C8F135] px-4 py-3 font-bold text-ink transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70"
+        >
+          {isLoading ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+
+      <p className="mt-5 text-center text-sm text-muted">
+        New here?{" "}
+        <Link
+          to="/register"
+          className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+        >
+          Create an account
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+export default LoginPage;

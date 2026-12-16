@@ -5,6 +5,7 @@ import ReportIssuePage from "./pages/ReportIssuePage";
 import IssueDetailPage from "./pages/IssueDetailPage";
 import StaffLoginPage from "./pages/StaffLoginPage";
 import StaffDashboardPage from "./pages/StaffDashboardPage";
+import LoginPage from "./pages/LoginPage";
 
 function App() {
   return (
@@ -16,6 +17,8 @@ function App() {
           <Route path="/issues/:id" element={<IssueDetailPage />} />
           <Route path="/staff/login" element={<StaffLoginPage />} />
           <Route path="/staff" element={<StaffDashboardPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<h1>Register</h1>} />
         </Route>
       </Routes>
     </BrowserRouter>

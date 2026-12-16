@@ -40,7 +40,7 @@ function Layout() {
       </div>
 
       {/* Floating bottom nav, centered on phone and laptop */}
-      <nav
+      {!['/login', '/register'].includes(pathname) && <nav
         aria-label="Main"
         className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full border border-line bg-surface p-2 shadow-lg"
       >
@@ -71,7 +71,7 @@ Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instea
             Staff
           </NavLink>
         </div>
-      </nav>
+      </nav>}
     </div>
   );
 }
