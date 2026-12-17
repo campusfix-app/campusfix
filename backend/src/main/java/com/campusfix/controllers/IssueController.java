@@ -2,6 +2,7 @@ package com.campusfix.controllers;
 
 import com.campusfix.dto.request.CreateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
+import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.security.userDetail.ReporterUserDetails;
 import com.campusfix.services.IssueService;
 import org.springframework.http.HttpStatus;
@@ -42,6 +43,16 @@ public class IssueController {
         List<IssueResponse> response = issueService.getAllIssues();
         return ResponseEntity.ok().body(response);
     }
+
+    @GetMapping("/search/issues")
+    public ResponseEntity<List<IssueResponse>> searchIssues(@RequestParam(required = false) Long buildingId,
+                                                      @RequestParam(required = false) IssueStatus status,
+                                                      @RequestParam(required = false) String q){
+        List<IssueResponse> issues = issueService.searchIssues(buildingId,status,q);
+        return ResponseEntity.ok().body(issues);
+    }
+
+
 
 
 

@@ -60,4 +60,17 @@ public interface IssueRepository extends JpaRepository<Issue,Long> {
             @Param("terminalStatuses") Collection<IssueStatus> terminalStatuses
     );
     List<Issue> findByEscalatedFalse();
+    @Query("""
+            SELECT i FROM Issue i
+            WHERE (:buildingId IS NULL OR i.building.id = :buildingId)
+              AND (:status IS NULL OR i.status = :status)
+              AND (:q IS NULL OR :q = '' OR
+                   LOWER(i.title) LIKE LOWER(CONCAT('%', :q, '%')) OR
+                   LOWER(i.description) LIKE LOWER(CONCAT('%', :q, '%')))
+            """)
+    List<Issue> searchIssues(
+            @Param("buildingId") Long buildingId,
+            @Param("status") IssueStatus status,
+            @Param("q") String q
+    );
 }

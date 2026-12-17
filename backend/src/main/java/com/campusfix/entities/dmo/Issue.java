@@ -67,5 +67,8 @@ public class Issue extends BaseEntity {
 
     @Column(name = "status_note")
     private String statusNote;
+
+    @Column(name = "title",length = 255)
+    private String title;
 }
 

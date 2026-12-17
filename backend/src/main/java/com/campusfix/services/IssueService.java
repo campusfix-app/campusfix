@@ -108,6 +108,13 @@ public class IssueService {
                 .orElseThrow(() -> new IssueNotFoundException(id));
         return IssueMapper.INSTANCE.toResponse(issue);
     }
+    public List<IssueResponse> searchIssues(Long buildingId,IssueStatus status,String q) {
+        String normalizedQ = q == null || q.isBlank() ? null : q.trim();
+        return issueRepository.searchIssues(buildingId,status,normalizedQ)
+                .stream()
+                .map(IssueMapper.INSTANCE::toResponse)
+                .toList();
+    }
 
     // helper method
     private Instant calculateSlaDueDate(Severity severity) {

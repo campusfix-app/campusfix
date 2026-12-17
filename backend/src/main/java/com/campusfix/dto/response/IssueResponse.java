@@ -26,6 +26,7 @@ public record IssueResponse(
         Instant slaDueAt,
         String statusNote,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String title
 ) {
 }
