@@ -64,7 +64,7 @@ function FeedPage() {
     } catch {
       // Clear the local auth state and return to the feed even if logout fails.
     }
-    navigate("/");
+    navigate("/login", { state: { from: location } });
   }
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
