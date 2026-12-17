@@ -27,6 +27,7 @@ public record IssueResponse(
         String statusNote,
         Instant createdAt,
         Instant updatedAt,
-        String title
+        String title,
+        boolean hasReported
 ) {
 }

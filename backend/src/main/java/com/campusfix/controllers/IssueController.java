@@ -33,14 +33,16 @@ public class IssueController {
         return ResponseEntity.ok().body(response);
     }
     @GetMapping("/{id}")
-    public ResponseEntity<IssueResponse> findById(@PathVariable Long id) {
-        IssueResponse response = issueService.findById(id);
+    public ResponseEntity<IssueResponse> findById(@PathVariable Long id,@AuthenticationPrincipal ReporterUserDetails reporter) {
+        Long reporterId = reporter != null ? reporter.getId() : null;
+        IssueResponse response = issueService.findById(id, reporterId);
         return ResponseEntity.ok().body(response);
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<IssueResponse>> getALLIssues() {
-        List<IssueResponse> response = issueService.getAllIssues();
+    public ResponseEntity<List<IssueResponse>> getALLIssues(@AuthenticationPrincipal ReporterUserDetails reporter) {
+        Long reporterId = reporter != null ? reporter.getId() : null;
+        List<IssueResponse> response = issueService.getAllIssues(reporterId);
         return ResponseEntity.ok().body(response);
     }
 
