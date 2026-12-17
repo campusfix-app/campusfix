@@ -35,19 +35,8 @@ export async function getIssueById(id) {
 }
 
 // Confirm an issue.
-export async function confirmIssue(issue) {
-  return apiRequest("/issue/create", {
-    method: "POST",
-    body: JSON.stringify({
-      areaType: issue.areaType,
-      issueType: issue.issueType,
-      severity: issue.severity,
-      buildingId: issue.buildingId,
-      room: issue.room,
-      title: issue.title,
-      description: issue.description,
-    }),
-  });
+export async function confirmIssue(id) {
+  return apiRequest(`/issue/${id}/metoo`, { method: "POST" });
 }
 
 // Check for duplicate issues.

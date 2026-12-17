@@ -40,38 +40,43 @@ function Layout() {
       </div>
 
       {/* Floating bottom nav, centered on phone and laptop */}
-      {!['/login', '/register'].includes(pathname) && <nav
-        aria-label="Main"
-        className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full border border-line bg-surface p-2 shadow-lg"
-      >
-        <div className="flex items-center gap-2">
-          {/* "end" = Feed is active only on exactly "/" */}
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => tabClass({ active: isActive })}
-          >
-            <LayoutGrid size={18} aria-hidden="true" />
-            Feed
-          </NavLink>
-          {/* In the bottom nav, "+ Report" wraps onto two lines.
+      {!["/login", "/register"].includes(pathname) && (
+        <nav
+          aria-label="Main"
+          className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full border border-line bg-surface p-2 shadow-lg"
+        >
+          <div className="flex items-center gap-2">
+            {/* "end" = Feed is active only on exactly "/" */}
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) => tabClass({ active: isActive })}
+            >
+              <LayoutGrid size={18} aria-hidden="true" />
+              Feed
+            </NavLink>
+            {/* In the bottom nav, "+ Report" wraps onto two lines.
 Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instead of px-4 */}
-          <NavLink
-            to="/report"
-            className={({ isActive }) =>
-              tabClass({ active: isActive, accent: true })
-            }
-          >
-            <Plus size={18} aria-hidden="true" />
-            Report
-          </NavLink>
-
-          <NavLink to="/staff/login" className={tabClass({ active: onStaff })}>
-            <Building2 size={18} aria-hidden="true" />
-            Staff
-          </NavLink>
-        </div>
-      </nav>}
+            <NavLink
+              to="/report"
+              className={({ isActive }) =>
+                tabClass({ active: isActive, accent: true })
+              }
+            >
+              <Plus size={18} aria-hidden="true" />
+              Report
+            </NavLink>
+            {/* with the User icon from lucide-react */}
+            <NavLink
+              to="/me"
+              className={tabClass({ active: pathname.startsWith("/me") })}
+            >
+              <Building2 size={18} aria-hidden="true" />
+              Me
+            </NavLink>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

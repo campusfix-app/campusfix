@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Clock3, Layers, X } from "lucide-react";
 import { confirmIssue, getIssues } from "../api/issuesApi";
 import IssueCard from "../components/IssueCard";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const FILTERS = [
@@ -56,16 +56,8 @@ function SkeletonCard() {
 function FeedPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isLoggedIn, loading: authLoading, logout } = useAuth();
+  const { isLoggedIn } = useAuth();
 
-  async function handleLogout() {
-    try {
-      await logout();
-    } catch {
-      // Clear the local auth state and return to the feed even if logout fails.
-    }
-    navigate("/login", { state: { from: location } });
-  }
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false); // the list failed to load
@@ -133,20 +125,34 @@ function FeedPage() {
       return;
     }
     try {
-      // The API returns { submissionOutcome, message, issue }
-      const result = await confirmIssue(issueId);
+      const updated = await confirmIssue(issueId);
       setIssues((current) =>
         current.map((issue) =>
-          issue.id === result.issue.id ? result.issue : issue,
+          issue.id === updated.id
+            ? { ...issue, ...updated, hasReported: true }
+            : issue,
         ),
       );
-      setToast({ type: "success", message: result.message });
-    } catch {
-      // A failed "Me too" shows a toast but keeps the list on screen
+      setToast({
+        type: "success",
+        message: "Thanks for confirming this issue.",
+      });
+    } catch (err) {
+      if (err.status === 409) {
+        setIssues((current) =>
+          current.map((i) =>
+            i.id === issueId ? { ...i, hasReported: true } : i,
+          ),
+        );
+        setToast({
+          type: "success",
+          message: "You've already reported this issue.",
+        });
+        return;
+      }
       setToast({
         type: "error",
-        message:
-          "Couldn't add your report. Check your connection and try again.",
+        message: err.message || "Couldn't add your report. Try again.",
       });
     }
   }
@@ -162,24 +168,6 @@ function FeedPage() {
             See what's broken and add your voice.
           </p>
         </div>
-
-        {!authLoading &&
-          (isLoggedIn ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="min-h-[44px] rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
-            >
-              Logout
-            </button>
-          ) : (
-            <Link
-              to="/login"
-              className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
-            >
-              Log in
-            </Link>
-          ))}
       </div>
 
       <section aria-label="Issue statistics" className="grid grid-cols-2 gap-3">

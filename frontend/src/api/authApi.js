@@ -56,7 +56,7 @@ export async function getCurrentUser() {
   try {
     return toUser(await apiRequest("/auth/me"));
   } catch (error) {
-    if (error.status === 401) return null;
+    if (error.status === 401 || error.status === 403) return null;
     throw error;
   }
 }
