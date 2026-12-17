@@ -1,7 +1,14 @@
 package com.campusfix.repositories;
 
 import com.campusfix.entities.dmo.Building;
+import com.campusfix.entities.dmo.Issue;
+import com.campusfix.entities.enums.IssueStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
 
 public interface BuildingRepository extends JpaRepository<Building,Long> {
+
 }

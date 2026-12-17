@@ -21,4 +21,5 @@ public class CreateIssueRequest {
     private String room;
     private String description;
     private String photoUrl;
+    private String title;
 }
