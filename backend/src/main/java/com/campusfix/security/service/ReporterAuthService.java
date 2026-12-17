@@ -21,14 +21,14 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 
 @Service
-public class AuthService {
+public class ReporterAuthService {
     private final ReporterUserRepository reporterUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
-    public AuthService(ReporterUserRepository reporterUserRepository,PasswordEncoder passwordEncoder,
-                       AuthenticationManager authenticationManager   ) {
+    public ReporterAuthService(ReporterUserRepository reporterUserRepository, PasswordEncoder passwordEncoder,
+                               AuthenticationManager authenticationManager   ) {
         this.reporterUserRepository = reporterUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;

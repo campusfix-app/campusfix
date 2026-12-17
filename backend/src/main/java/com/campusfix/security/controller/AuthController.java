@@ -4,7 +4,7 @@ package com.campusfix.security.controller;
 import com.campusfix.security.dto.request.LoginRequestDTO;
 import com.campusfix.security.dto.request.RegisterRequestDTO;
 import com.campusfix.security.dto.response.UserResponseDTO;
-import com.campusfix.security.service.AuthService;
+import com.campusfix.security.service.ReporterAuthService;
 import com.campusfix.security.userDetail.ReporterUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,9 +17,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/auth")
 public class AuthController {
 
-    private final AuthService authService;
+    private final ReporterAuthService authService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(ReporterAuthService authService) {
         this.authService = authService;
     }
 
