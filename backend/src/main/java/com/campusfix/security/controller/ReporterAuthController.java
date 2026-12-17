@@ -1,9 +1,9 @@
 package com.campusfix.security.controller;
 
 
-import com.campusfix.security.dto.request.LoginRequestDTO;
-import com.campusfix.security.dto.request.RegisterRequestDTO;
-import com.campusfix.security.dto.response.UserResponseDTO;
+import com.campusfix.security.dto.request.ReporterLoginRequestDTO;
+import com.campusfix.security.dto.request.ReporterRegisterRequestDTO;
+import com.campusfix.security.dto.response.ReporterResponseDTO;
 import com.campusfix.security.service.ReporterAuthService;
 import com.campusfix.security.userDetail.ReporterUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,32 +15,32 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
-public class AuthController {
+public class ReporterAuthController {
 
     private final ReporterAuthService authService;
 
-    public AuthController(ReporterAuthService authService) {
+    public ReporterAuthController(ReporterAuthService authService) {
         this.authService = authService;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponseDTO> register(@RequestBody RegisterRequestDTO request) {
-        UserResponseDTO created = authService.register(request);
+    public ResponseEntity<ReporterResponseDTO> register(@RequestBody ReporterRegisterRequestDTO request) {
+        ReporterResponseDTO created = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<UserResponseDTO> login(
-            @RequestBody LoginRequestDTO request,
+    public ResponseEntity<ReporterResponseDTO> login(
+            @RequestBody ReporterLoginRequestDTO request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        UserResponseDTO user = authService.login(request, httpRequest, httpResponse);
+        ReporterResponseDTO user = authService.login(request, httpRequest, httpResponse);
         return ResponseEntity.ok(user);
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponseDTO> me(@AuthenticationPrincipal ReporterUserDetails userDetails) {
+    public ResponseEntity<ReporterResponseDTO> me(@AuthenticationPrincipal ReporterUserDetails userDetails) {
         if (userDetails == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

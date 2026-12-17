@@ -1,8 +1,9 @@
 package com.campusfix.security.dto.request;
 
-public record RegisterRequestDTO(
-        String username,
+public record StaffLoginRequestDTO(
+        String email,
         String password,
         String firstName,
-        String lastName) {
+        String lastName
+) {
 }

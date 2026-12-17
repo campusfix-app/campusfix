@@ -1,6 +1,8 @@
 package com.campusfix.security.config;
 
 import com.campusfix.security.service.ReporterUserDetailsService;
+import com.campusfix.security.service.StaffUserDetailsService;
+import org.mapstruct.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,9 +24,12 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
     private final ReporterUserDetailsService reporterUserDetailsService;
+    private final StaffUserDetailsService staffUserDetailsService;
 
-    public SecurityConfig(ReporterUserDetailsService reporterUserDetailsService) {
+    public SecurityConfig(ReporterUserDetailsService reporterUserDetailsService,
+                          StaffUserDetailsService staffUserDetailsService) {
         this.reporterUserDetailsService = reporterUserDetailsService;
+        this.staffUserDetailsService = staffUserDetailsService;
     }
 
     @Bean
@@ -32,9 +37,14 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    @Bean
-    public DaoAuthenticationProvider authenticationProvider(PasswordEncoder passwordEncoder) {
+    @Bean(name = "reporterAuthenticationProvider")
+    public DaoAuthenticationProvider reporterAuthenticationProvider(PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(reporterUserDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return provider;
+    }@Bean(name = "staffAuthenticationProvider")
+    public DaoAuthenticationProvider staffAuthenticationProvider(PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(staffUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }
@@ -44,15 +54,19 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,DaoAuthenticationProvider authProvider) {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   DaoAuthenticationProvider reporterAuthenticationProvider,
+                                                   DaoAuthenticationProvider staffAuthenticationProvider) {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(c -> c.disable())
-                .authenticationProvider(authProvider)
+                .authenticationProvider(reporterAuthenticationProvider)
+                .authenticationProvider(staffAuthenticationProvider)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/auth/register", "/auth/login", "/auth/logout").permitAll()
+                        .requestMatchers("/staff/auth/","/staff/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/issues", "/issues/**", "/issue/all", "/api/issues", "/api/issues/**", "/api/issue/all").permitAll()
                         .anyRequest().authenticated());
         return http.build();

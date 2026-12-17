@@ -1,6 +1,6 @@
 package com.campusfix.security.dto.response;
 
-public record UserResponseDTO(
+public record ReporterResponseDTO(
         Long id,
         String username,
         String firstName,

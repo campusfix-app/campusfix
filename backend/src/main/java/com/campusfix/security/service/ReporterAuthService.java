@@ -2,9 +2,9 @@ package com.campusfix.security.service;
 
 import com.campusfix.entities.dmo.ReporterUser;
 import com.campusfix.exceptions.UsernameAlreadyExists;
-import com.campusfix.security.dto.request.LoginRequestDTO;
-import com.campusfix.security.dto.request.RegisterRequestDTO;
-import com.campusfix.security.dto.response.UserResponseDTO;
+import com.campusfix.security.dto.request.ReporterLoginRequestDTO;
+import com.campusfix.security.dto.request.ReporterRegisterRequestDTO;
+import com.campusfix.security.dto.response.ReporterResponseDTO;
 import com.campusfix.security.repository.ReporterUserRepository;
 import com.campusfix.security.userDetail.ReporterUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +34,7 @@ public class ReporterAuthService {
         this.authenticationManager = authenticationManager;
 
     }
-    public UserResponseDTO register(RegisterRequestDTO request) {
+    public ReporterResponseDTO register(ReporterRegisterRequestDTO request) {
         String cleanUsername = request.username().trim().toLowerCase();
 
         if (reporterUserRepository.existsByUsername(cleanUsername)) {
@@ -50,9 +50,9 @@ public class ReporterAuthService {
         ReporterUser saved = reporterUserRepository.save(user);
         return toResponse(saved);
     }
-    public UserResponseDTO login(LoginRequestDTO request,
-                                 HttpServletRequest httpServletRequest,
-                                 HttpServletResponse httpServletResponse) {
+    public ReporterResponseDTO login(ReporterLoginRequestDTO request,
+                                     HttpServletRequest httpServletRequest,
+                                     HttpServletResponse httpServletResponse) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username().trim().toLowerCase(),request.password())
         );
@@ -74,8 +74,8 @@ public class ReporterAuthService {
         }
     }
     // helper method
-    public UserResponseDTO toResponse(ReporterUser user) {
-        return new UserResponseDTO(
+    public ReporterResponseDTO toResponse(ReporterUser user) {
+        return new ReporterResponseDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getFirstName(),
