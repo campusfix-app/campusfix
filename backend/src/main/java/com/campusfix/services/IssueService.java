@@ -61,26 +61,6 @@ public class IssueService {
         if (hasActiveDuplicate) {
             throw new DuplicateIssueException("Issue already reported");
         }
-        Optional<Issue> existingIssue = issueRepository.findActiveMatchingIssue(
-                request.getBuildingId(),request.getAreaType(),request.getIssueType(),normalizedRoom
-        );
-        if (existingIssue.isPresent()) {
-            Issue activeIssue = existingIssue.get();
-            if (activeIssue.getReporter().getId().equals(reporterId)) {
-                throw new DuplicateIssueException("Issue already reported");
-            }
-            if (issueVoteRepository.existsByIssueIdAndReportedId(activeIssue.getId(),reporterId)) {
-                throw new DuplicateIssueException("Issue already reported");
-            }
-            IssueVote voted = new IssueVote();
-            voted.setIssueId(activeIssue.getId());
-            voted.setReportedId(reporterId);
-            issueVoteRepository.save(voted);
-            issueRepository.incrementReportCount(activeIssue.getId());
-            Issue updated = issueRepository.findById(activeIssue.getId())
-                    .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
-            return IssueMapper.INSTANCE.toResponse(updated);
-        }
 
         Issue issue = IssueMapper.INSTANCE.toEntity(request);
         if (normalizedRoom != null) {
@@ -115,6 +95,27 @@ public class IssueService {
                 .map(IssueMapper.INSTANCE::toResponse)
                 .toList();
     }
+    @Transactional
+    public IssueResponse meToo(Long issueId,Long reporterId) {
+        escalateOverdueIssuesIfNeeded();
+        Issue activeIssue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new IssueNotFoundException(issueId));
+        if (activeIssue.getReporter() != null && activeIssue.getReporter().getId().equals(reporterId)) {
+            throw new DuplicateIssueException("Issue already reported");
+        }
+        if (issueVoteRepository.existsByIssueIdAndReportedId(activeIssue.getId(),reporterId)) {
+            throw new DuplicateIssueException("Issue already reported");
+        }
+        IssueVote issueVote = new IssueVote();
+        issueVote.setReportedId(reporterId);
+        issueVote.setIssueId(activeIssue.getId());
+        issueVoteRepository.save(issueVote);
+        issueRepository.incrementReportCount(activeIssue.getId());
+
+        Issue updatedIssue = issueRepository.findById(activeIssue.getId())
+                .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
+        return IssueMapper.INSTANCE.toResponse(updatedIssue);
+    }
 
     // helper method
     private Instant calculateSlaDueDate(Severity severity) {
@@ -128,11 +129,13 @@ public class IssueService {
             case LOW -> now.plus(Duration.ofDays(7));
         };
     }
+
     @Transactional
     @Scheduled(fixedDelay = 60000)
     public int escalateOverdueIssuesIfNeeded() {
         return issueRepository.escalateOverdueIssues(Instant.now(),TERMINAL_STATUSES);
     }
+
 
 
 

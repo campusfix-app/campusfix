@@ -51,6 +51,15 @@ public class IssueController {
         List<IssueResponse> issues = issueService.searchIssues(buildingId,status,q);
         return ResponseEntity.ok().body(issues);
     }
+    @PostMapping("/{id}/metoo")
+    public ResponseEntity<IssueResponse> meToo(@PathVariable Long id,
+                                               @AuthenticationPrincipal ReporterUserDetails reporter) {
+        if (reporter == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        IssueResponse response = issueService.meToo(id,reporter.getId());
+        return ResponseEntity.ok().body(response);
+    }
 
 
 
