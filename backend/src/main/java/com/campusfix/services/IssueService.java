@@ -1,5 +1,6 @@
 package com.campusfix.services;
 
+import com.campusfix.dto.request.AdminUpdateIssueRequest;
 import com.campusfix.dto.request.CreateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
 import com.campusfix.entities.dmo.Building;
@@ -115,6 +116,55 @@ public class IssueService {
         Issue updatedIssue = issueRepository.findById(activeIssue.getId())
                 .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
         return IssueMapper.INSTANCE.toResponse(updatedIssue,true);
+    }
+    @Transactional
+    public IssueResponse updateIssueAsAdmin(Long issueId, AdminUpdateIssueRequest request, Long adminStaffId) {
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new IssueNotFoundException(issueId));
+
+        if (request.status() != null) {
+            issue.setStatus(request.status());
+            // If moved out of terminal status (e.g., REJECTED/RESOLVED -> IN_PROGRESS), clear escalated if desired
+            if (!TERMINAL_STATUSES.contains(request.status()) && Boolean.TRUE.equals(request.escalated())) {
+                issue.setEscalated(true);
+            }
+        }
+
+        if (request.statusNote() != null) {
+            String trimmedNote = request.statusNote().trim();
+            issue.setStatusNote(trimmedNote.isEmpty() ? null : trimmedNote);
+        }
+
+        if (request.severity() != null) {
+            issue.setSeverity(request.severity());
+        }
+
+        if (request.validated() != null) {
+            issue.setValidated(request.validated());
+        }
+
+        if (request.escalated() != null) {
+            issue.setEscalated(request.escalated());
+        }
+
+        if (request.slaDueAt() != null) {
+            issue.setSlaDueAt(request.slaDueAt());
+        }
+
+        if (request.title() != null && !request.title().isBlank()) {
+            issue.setTitle(request.title().trim());
+        }
+
+        if (request.description() != null && !request.description().isBlank()) {
+            issue.setDescription(request.description().trim());
+        }
+
+        if (request.room() != null && !request.room().isBlank()) {
+            issue.setRoom(request.room().trim().toUpperCase(Locale.ROOT));
+        }
+
+        Issue saved = issueRepository.save(issue);
+        return toResponseWithReported(saved, adminStaffId);
     }
 
     // helper method
