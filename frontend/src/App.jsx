@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-
+import { AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import FeedPage from "./pages/FeedPage";
 import ReportIssuePage from "./pages/ReportIssuePage";
@@ -13,7 +13,12 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 function AnimatedRoutes() {
   const location = useLocation();
+  /* <BrowserRouter>
 
+</BrowserRouter>*/
+  // I want to add the aboove code to the App.jsx file, but I want to make
+  //  sure that the AuthProvider is wrapping the entire application
+  //  so that the authentication context is available throughout the app.
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
@@ -41,7 +46,9 @@ function AnimatedRoutes() {
 function App() {
   return (
     <BrowserRouter>
-      <AnimatedRoutes />
+      <AuthProvider>
+        <AnimatedRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

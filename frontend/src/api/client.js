@@ -2,25 +2,26 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 // Send requests to the Spring Boot backend.
 export async function apiRequest(path, options = {}) {
+  // Check if the API base URL is configured.
   if (!API_BASE_URL) {
     throw new Error("VITE_API_BASE_URL is not configured.");
   }
-
+  // Set the default headers for the request.
   const headers = new Headers(options.headers ?? {});
-
+  // Check if the request body is a FormData instance and then set the Content-Type header accordingly.
   const isFormData =
     typeof FormData !== "undefined" && options.body instanceof FormData;
 
   if (!isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-
+  // Send the request to the backend.
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     credentials: "include",
     headers,
   });
-
+  // Handle the response from the backend.
   const responseText = await response.text();
   let data = null;
 
@@ -31,7 +32,7 @@ export async function apiRequest(path, options = {}) {
       data = responseText;
     }
   }
-
+  // Handle errors based on the response status and data.
   if (!response.ok) {
     const message =
       typeof data === "object" && data !== null
@@ -47,7 +48,7 @@ export async function apiRequest(path, options = {}) {
 
   return data;
 }
-
+// Mock data for testing purposes but after the backend is ready, this will be removed and replaced with actual API calls.
 export const mockIssues = [
   {
     id: 1,
