@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { getCurrentUser, loginUser, logoutUser } from "../api/authApi";
+import {
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  registerUser,
+} from "../api/authApi";
 
 const AuthContext = createContext(null);
 
@@ -31,7 +36,15 @@ export function AuthProvider({ children }) {
     setUser(result.user);
     return result;
   }
-
+  const value = {
+    user,
+    loading,
+    login,
+    register,
+    logout,
+    isLoggedIn: Boolean(user),
+    isAdmin: user?.role === "ADMIN",
+  };
   async function logout() {
     try {
       await logoutUser();
@@ -39,8 +52,6 @@ export function AuthProvider({ children }) {
       setUser(null);
     }
   }
-
-  const value = { user, loading, login, logout, isLoggedIn: Boolean(user) };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -53,4 +64,8 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider.");
   }
   return context;
+}
+async function register(data) {
+  await registerUser(data);
+  return login({ userName: data.userName, password: data.password });
 }

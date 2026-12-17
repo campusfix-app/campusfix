@@ -1,7 +1,7 @@
 import { delay, mockIssues } from "./client";
 import { normalizeRoom } from "../utils/room";
 import { apiRequest } from "./client";
-
+// the mockIssues array will later replace by getIssues function that will fetch issues from the backend.
 const issues = mockIssues;
 const reportedIssueIds = new Set();
 
@@ -25,7 +25,8 @@ function copyIssue(issue) {
 
 // Get all issues, optionally filtered by area type.
 export async function getIssues() {
-  return apiRequest("/issue/all");
+  const data = await apiRequest("/issue/all");
+  return Array.isArray(data) ? data : (data?.content ?? []);
 }
 
 // Get one issue by ID.
@@ -34,34 +35,19 @@ export async function getIssueById(id) {
 }
 
 // Confirm an issue.
-export async function confirmIssue(id) {
-  await delay(300);
-
-  const issue = issues.find((item) => String(item.id) === String(id));
-
-  if (!issue) {
-    throw new Error(`Issue not found: ${id}`);
-  }
-
-  const alreadyReported = hasCurrentUserReported(issue.id);
-
-  if (!alreadyReported) {
-    issue.reportCount = Number(issue.reportCount ?? issue.reports ?? 0) + 1;
-
-    issue.reports = issue.reportCount;
-
-    markIssueAsReported(issue.id);
-  }
-
-  return {
-    submissionOutcome: alreadyReported ? "ALREADY_REPORTED" : "INCREMENTED",
-
-    message: alreadyReported
-      ? "You've already confirmed this issue."
-      : "Thanks for confirming this issue.",
-
-    issue: copyIssue(issue),
-  };
+export async function confirmIssue(issue) {
+  return apiRequest("/issue/create", {
+    method: "POST",
+    body: JSON.stringify({
+      areaType: issue.areaType,
+      issueType: issue.issueType,
+      severity: issue.severity,
+      buildingId: issue.buildingId,
+      room: issue.room,
+      title: issue.title,
+      description: issue.description,
+    }),
+  });
 }
 
 // Check for duplicate issues.
@@ -95,7 +81,7 @@ export async function createIssue(payload) {
   return apiRequest("/issue/create", {
     method: "POST",
     body: JSON.stringify({
-      buildingId,
+      buildingId: Number(buildingId),
       areaType,
       issueType,
       severity,
