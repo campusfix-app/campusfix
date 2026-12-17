@@ -71,28 +71,28 @@ public class IssueService {
         issue.setSlaDueAt(calculateSlaDueDate(request.getSeverity()));
         issue.setReporter(reporter);
         Issue saved = issueRepository.save(issue);
-        return IssueMapper.INSTANCE.toResponse(saved);
+        return IssueMapper.INSTANCE.toResponse(saved,true);
 
     }
     @Transactional(readOnly = true)
-    public List<IssueResponse> getAllIssues() {
+    public List<IssueResponse> getAllIssues(Long reporterId) {
         return issueRepository.findByEscalatedFalse()
                 .stream()
-                .map(IssueMapper.INSTANCE::toResponse)
+                .map(issue -> toResponseWithReported(issue,reporterId))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public IssueResponse findById(Long id) {
+    public IssueResponse findById(Long id,Long reporterId) {
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new IssueNotFoundException(id));
-        return IssueMapper.INSTANCE.toResponse(issue);
+        return toResponseWithReported(issue,reporterId);
     }
     public List<IssueResponse> searchIssues(Long buildingId,IssueStatus status,String q) {
         String normalizedQ = q == null || q.isBlank() ? null : q.trim();
         return issueRepository.searchIssues(buildingId,status,normalizedQ)
                 .stream()
-                .map(IssueMapper.INSTANCE::toResponse)
+                .map(issue -> toResponseWithReported(issue,null))
                 .toList();
     }
     @Transactional
@@ -114,7 +114,7 @@ public class IssueService {
 
         Issue updatedIssue = issueRepository.findById(activeIssue.getId())
                 .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
-        return IssueMapper.INSTANCE.toResponse(updatedIssue);
+        return IssueMapper.INSTANCE.toResponse(updatedIssue,true);
     }
 
     // helper method
@@ -128,6 +128,14 @@ public class IssueService {
             case MEDIUM -> now.plus(Duration.ofDays(3));
             case LOW -> now.plus(Duration.ofDays(7));
         };
+    }
+    private IssueResponse toResponseWithReported(Issue issue, Long userId) {
+        if (userId == null) {
+            return IssueMapper.INSTANCE.toResponse(issue, false);
+        }
+        boolean isCreator = issue.getReporter() != null && userId.equals(issue.getReporter().getId());
+        boolean hasReported = isCreator || issueVoteRepository.existsByIssueIdAndReportedId(issue.getId(), userId);
+        return IssueMapper.INSTANCE.toResponse(issue, hasReported);
     }
 
     @Transactional
