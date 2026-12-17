@@ -133,20 +133,34 @@ function FeedPage() {
       return;
     }
     try {
-      // The API returns { submissionOutcome, message, issue }
-      const result = await confirmIssue(issueId);
+      const updated = await confirmIssue(issueId);
       setIssues((current) =>
         current.map((issue) =>
-          issue.id === result.issue.id ? result.issue : issue,
+          issue.id === updated.id
+            ? { ...issue, ...updated, hasReported: true }
+            : issue,
         ),
       );
-      setToast({ type: "success", message: result.message });
-    } catch {
-      // A failed "Me too" shows a toast but keeps the list on screen
+      setToast({
+        type: "success",
+        message: "Thanks for confirming this issue.",
+      });
+    } catch (err) {
+      if (err.status === 409) {
+        setIssues((current) =>
+          current.map((i) =>
+            i.id === issueId ? { ...i, hasReported: true } : i,
+          ),
+        );
+        setToast({
+          type: "success",
+          message: "You've already reported this issue.",
+        });
+        return;
+      }
       setToast({
         type: "error",
-        message:
-          "Couldn't add your report. Check your connection and try again.",
+        message: err.message || "Couldn't add your report. Try again.",
       });
     }
   }

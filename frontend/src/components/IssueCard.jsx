@@ -85,7 +85,7 @@ function IssueCard({ issue, onConfirm }) {
         <span className="text-sm font-medium text-muted">
           {issue.reportCount} {issue.reportCount === 1 ? "report" : "reports"}
         </span>
-
+        {/*  the code below is to express the number of reports for the issue */}
         <button
           type="button"
           onClick={(event) => {
