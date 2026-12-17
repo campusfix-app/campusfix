@@ -84,7 +84,6 @@ public class GlobalExceptionsHandler {
         return buildErrorResponse(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-
     // helper method
     public ResponseEntity<Map<String,Object>> buildErrorResponse(HttpStatus status,String message) {
         Map<String ,Object> body = new LinkedHashMap<>();
