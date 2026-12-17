@@ -11,4 +11,8 @@ import java.util.List;
 
 public interface BuildingRepository extends JpaRepository<Building,Long> {
 
+    boolean existsByCodeIgnoreCase(String code);
+    List<Building> findByIsActive(Boolean isActive);
+    List<Building> findByZoneIgnoreCase(String zone);
+    List<Building> findByIsActiveAndZoneIgnoreCase(Boolean isActive, String zone);
 }

@@ -14,7 +14,7 @@ import lombok.Setter;
 @Table(name = "buildings")
 @Getter
 @Setter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PUBLIC)
 public class Building extends BaseEntity {
     @Column(name = "code", length = 20, nullable = false, unique = true)
     private String code;
