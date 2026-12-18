@@ -97,3 +97,13 @@ export function getMyIssues() {
 export function getConfirmedIssues() {
   return apiRequest("/issue/voted");
 }
+export function updateIssueAsAdmin(issueId, { status, severity, statusNote }) {
+  return apiRequest(`/admin/issue/update/${issueId}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      status,
+      severity,
+      statusNote,
+    }),
+  });
+}

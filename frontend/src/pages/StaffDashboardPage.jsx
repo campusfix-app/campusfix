@@ -1,8 +1,354 @@
-function StaffDashboardPage() {
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+  Wrench,
+  X,
+} from "lucide-react";
+import { getIssues, updateIssueAsAdmin } from "../api/issuesApi";
+
+function StatusColumn({
+  title,
+  items,
+  icon: Icon,
+  color,
+  selectedId,
+  onSelect,
+}) {
   return (
-    <div className="StaffDashboardPage">
-      <h1 className="text-3xl font-bold">Staff Dashboard Page</h1>
+    <div className="min-w-0">
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Icon size={19} className={color} />
+          <h2 className="font-bold text-ink">{title}</h2>
+        </div>
+
+        <span className="rounded-full bg-chip px-3 py-1 text-sm font-semibold text-ink">
+          {items.length}
+        </span>
+      </div>
+
+      <div className="space-y-3">
+        {items.map((issue) => (
+          <button
+            key={issue.id}
+            type="button"
+            onClick={() => onSelect(issue)}
+            className={`w-full rounded-2xl border p-4 text-left transition hover:border-accent hover:shadow-md ${
+              selectedId === issue.id
+                ? "border-accent bg-accent/15"
+                : "border-line bg-surface"
+            }`}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs text-muted">#{issue.id}</span>
+              <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-ink">
+                {issue.severity}
+              </span>
+            </div>
+
+            <h3 className="mb-1 font-semibold text-ink">
+              {issue.title || issue.issueType}
+            </h3>
+
+            <p className="text-sm text-muted">
+              {issue.room} · {issue.buildingName}
+            </p>
+
+            <p className="mt-3 text-xs text-muted">
+              {issue.reportCount ?? 1} reports
+            </p>
+          </button>
+        ))}
+
+        {items.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted">
+            No issues here.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
+
+function StaffDashboardPage() {
+  const location = useLocation();
+  const initialSelectedId = location.state?.selectedId ?? null;
+  const [issues, setIssues] = useState([]);
+  const [selectedIssue, setSelectedIssue] = useState(null);
+
+  const [severity, setSeverity] = useState("LOW");
+  const [status, setStatus] = useState("PENDING");
+  const [statusNote, setStatusNote] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [savedMessage, setSavedMessage] = useState("");
+
+  async function loadIssues() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await getIssues();
+      const issueList = data.content ?? data;
+      setIssues(issueList);
+
+      const targetId = selectedIssue?.id ?? initialSelectedId;
+      if (targetId) {
+        const updated = issueList.find((i) => i.id === targetId);
+        if (updated) {
+          setSelectedIssue(updated);
+          setSeverity(updated.severity);
+          setStatus(updated.status);
+          setStatusNote(updated.statusNote ?? "");
+        }
+      }
+    } catch (err) {
+      setError(err.message || "Failed to load issues.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadIssues();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function selectIssue(issue) {
+    setSelectedIssue(issue);
+    setSeverity(issue.severity);
+    setStatus(issue.status);
+    setStatusNote(issue.statusNote ?? "");
+    setSavedMessage("");
+  }
+
+  async function handleUpdate() {
+    if (!selectedIssue) return;
+
+    try {
+      setSaving(true);
+      setError("");
+      setSavedMessage("");
+
+      const updated = await updateIssueAsAdmin(selectedIssue.id, {
+        status,
+        severity,
+        statusNote,
+      });
+
+      const updatedIssue = {
+        ...selectedIssue,
+        ...(updated ?? {}),
+        status,
+        severity,
+        statusNote,
+      };
+
+      setIssues((prev) =>
+        prev.map((i) => (i.id === selectedIssue.id ? updatedIssue : i)),
+      );
+      setSelectedIssue(updatedIssue);
+      setSavedMessage("Issue updated.");
+    } catch (err) {
+      setError(err.message || "Failed to update issue.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const pending = issues.filter((i) => i.status === "PENDING");
+  const inProgress = issues.filter((i) => i.status === "IN_PROGRESS");
+  const resolved = issues.filter((i) => i.status === "RESOLVED");
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center text-muted">
+        <RefreshCw className="animate-spin" />
+        <span className="ml-2">Loading issues...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-bg p-4 md:p-8">
+      {/* Header */}
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="mb-2 flex items-center gap-2">
+            <Wrench className="text-ink" size={18} />
+            <span className="text-xs font-bold tracking-wider text-muted">
+              CAMPUSFIX · STAFF
+            </span>
+          </div>
+          <h1 className="text-3xl font-bold text-ink">Issue Management</h1>
+          <p className="mt-1 text-muted">Review and manage campus issues.</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={loadIssues}
+          className="flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-chip"
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </button>
+      </div>
+
+      {error && (
+        <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Issue board */}
+        <div className="lg:col-span-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <StatusColumn
+              title="Pending"
+              items={pending}
+              icon={AlertCircle}
+              color="text-amber-500"
+              selectedId={selectedIssue?.id}
+              onSelect={selectIssue}
+            />
+            <StatusColumn
+              title="In Progress"
+              items={inProgress}
+              icon={Clock}
+              color="text-blue-500"
+              selectedId={selectedIssue?.id}
+              onSelect={selectIssue}
+            />
+            <StatusColumn
+              title="Resolved"
+              items={resolved}
+              icon={CheckCircle2}
+              color="text-emerald-600"
+              selectedId={selectedIssue?.id}
+              onSelect={selectIssue}
+            />
+          </div>
+        </div>
+
+        {/* Review panel */}
+        <div className="min-w-0">
+          {selectedIssue ? (
+            <div className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-xl font-bold text-ink">Review Issue</h2>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIssue(null)}
+                  className="rounded-full p-2 hover:bg-chip"
+                  aria-label="Close review panel"
+                >
+                  <X size={19} />
+                </button>
+              </div>
+
+              <p className="mb-1 text-xs font-semibold text-muted">
+                ISSUE #{selectedIssue.id}
+              </p>
+              <h3 className="mb-2 text-lg font-bold text-ink">
+                {selectedIssue.title || selectedIssue.issueType}
+              </h3>
+              <p className="mb-3 text-sm text-muted">
+                {selectedIssue.room} · {selectedIssue.buildingName}
+              </p>
+              <p className="mb-4 text-sm leading-relaxed text-ink/80">
+                {selectedIssue.description}
+              </p>
+
+              {selectedIssue.photoUrl && (
+                <img
+                  src={selectedIssue.photoUrl}
+                  alt="Reported issue"
+                  className="mb-4 max-h-56 w-full rounded-2xl object-cover"
+                />
+              )}
+
+              <p className="mb-5 text-sm text-muted">
+                {selectedIssue.reportCount ?? 1} student reports
+              </p>
+
+              <div className="mb-4">
+                <label className="mb-2 block text-sm font-semibold text-ink">
+                  Severity
+                </label>
+                <select
+                  value={severity}
+                  onChange={(e) => setSeverity(e.target.value)}
+                  className="min-h-[44px] w-full rounded-2xl border border-line bg-bg px-3 text-ink"
+                >
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                </select>
+              </div>
+
+              <div className="mb-4">
+                <label className="mb-2 block text-sm font-semibold text-ink">
+                  Issue Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="min-h-[44px] w-full rounded-2xl border border-line bg-bg px-3 text-ink"
+                >
+                  <option value="PENDING">Pending</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="RESOLVED">Resolved</option>
+                </select>
+              </div>
+
+              <div className="mb-5">
+                <label className="mb-2 block text-sm font-semibold text-ink">
+                  Staff Notes
+                </label>
+                <textarea
+                  value={statusNote}
+                  onChange={(e) => setStatusNote(e.target.value)}
+                  placeholder="Write an update about this issue..."
+                  rows={4}
+                  className="w-full resize-none rounded-2xl border border-line bg-bg p-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
+                />
+              </div>
+
+              {savedMessage && (
+                <p className="mb-3 text-sm font-semibold text-emerald-700">
+                  {savedMessage}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={handleUpdate}
+                disabled={saving}
+                className="min-h-[44px] w-full rounded-full bg-accent font-bold text-ink transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? "Updating..." : "Update Issue"}
+              </button>
+            </div>
+          ) : (
+            <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl border border-dashed border-line bg-surface p-6 text-center">
+              <Wrench size={35} className="mb-4 text-muted" />
+              <h3 className="font-semibold text-ink">Select an issue</h3>
+              <p className="mt-2 text-sm text-muted">
+                Choose an issue from the board to review and update it.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default StaffDashboardPage;

@@ -1,14 +1,14 @@
 import { apiRequest } from "./client";
 
 // Backend user -> the shape our UI uses
-function toUser(dto) {
+function toUser(dto, fallbackRole = "STUDENT") {
   if (!dto) return null;
   return {
     id: dto.id,
     firstName: dto.firstName ?? "",
     lastName: dto.lastName ?? "",
-    userName: dto.username,
-    role: dto.role ?? "STUDENT", // falls back until Kena adds role
+    userName: dto.username ?? dto.email,
+    role: dto.role ?? fallbackRole,
   };
 }
 
@@ -28,7 +28,7 @@ export async function registerUser({
         lastName,
       }),
     });
-    return { user: toUser(dto) };
+    return { user: toUser(dto, "STUDENT") };
   } catch (error) {
     if (error.status === 409) {
       throw new Error("Username already taken.", { cause: error });
@@ -43,10 +43,23 @@ export async function loginUser({ userName, password }) {
       method: "POST",
       body: JSON.stringify({ username: userName, password }),
     });
-    return { user: toUser(dto) };
+    return { user: toUser(dto, "STUDENT") };
   } catch (error) {
-    if (error.status === 401) {
-      throw new Error("Invalid username or password.", { cause: error });
+    if (error.status === 401 || error.status === 403) {
+      try {
+        const staffDto = await apiRequest("/staff/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email: userName, password }),
+        });
+        return { user: toUser(staffDto, "ADMIN") };
+      } catch (staffError) {
+        if (staffError.status === 401 || staffError.status === 403) {
+          throw new Error("Invalid username or password.", {
+            cause: staffError,
+          });
+        }
+        throw staffError;
+      }
     }
     throw error;
   }
@@ -54,18 +67,23 @@ export async function loginUser({ userName, password }) {
 
 export async function getCurrentUser() {
   try {
-    return toUser(await apiRequest("/auth/me"));
+    return toUser(await apiRequest("/auth/me"), "STUDENT");
   } catch (error) {
-    if (error.status === 401 || error.status === 403) return null;
+    if (error.status === 401 || error.status === 403) {
+      try {
+        return toUser(await apiRequest("/staff/auth/me"), "ADMIN");
+      } catch (staffError) {
+        if (staffError.status === 401 || staffError.status === 403) return null;
+        throw staffError;
+      }
+    }
     throw error;
   }
 }
-// I want to redirect it to the login page if the user hits the logout button while they are Logged in.
+
 export async function logoutUser() {
-  try {
-    await apiRequest("/auth/logout", { method: "POST" });
-  } catch (error) {
-    if (error.status === 401) return null;
-    throw error;
-  }
+  await Promise.allSettled([
+    apiRequest("/auth/logout", { method: "POST" }),
+    apiRequest("/staff/auth/logout", { method: "POST" }),
+  ]);
 }
