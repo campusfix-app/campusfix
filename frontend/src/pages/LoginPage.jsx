@@ -35,9 +35,11 @@ function LoginPage() {
 
       navigate(routeLocation.state?.from?.pathname ?? "/");
     } catch (error) {
-      if (error?.message === "Invalid username or password.") {
+      if (error?.message === "Something went wrong.") {
+        setError("Something went wrong. Contact our support team.");
+      } else if (error?.message === "Invalid username or password.") {
         setError(
-          "No account matches those details. Please create an account first, or enter the username and password you used when registering.",
+          "Invalid username or password. Please check your credentials and try again.",
         );
       } else {
         setError("We couldn't connect to the login service. Please try again.");

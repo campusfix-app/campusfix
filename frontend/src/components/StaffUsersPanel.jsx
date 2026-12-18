@@ -17,6 +17,7 @@ function StaffUsersPanel() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [busyId, setBusyId] = useState(null);
+  const [confirmBanId, setConfirmBanId] = useState(null);
 
   async function loadUsers() {
     try {
@@ -74,6 +75,7 @@ function StaffUsersPanel() {
       });
     } finally {
       setBusyId(null);
+      setConfirmBanId(null);
     }
   }
 
@@ -225,28 +227,51 @@ function StaffUsersPanel() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={busyId === u.id}
-                  onClick={() => handleToggleBan(u)}
-                  className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-4 text-xs font-bold transition disabled:opacity-50 ${
-                    isActive
-                      ? "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                      : "bg-accent text-ink hover:brightness-95"
-                  }`}
-                >
-                  {isActive ? (
-                    <>
-                      <Ban size={14} aria-hidden="true" />
-                      {busyId === u.id ? "Banning..." : "Ban"}
-                    </>
+                {isActive ? (
+                  confirmBanId === u.id ? (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-red-700">
+                        Are you sure?
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busyId === u.id}
+                        onClick={() => setConfirmBanId(null)}
+                        className="min-h-[36px] rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-chip disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === u.id}
+                        onClick={() => handleToggleBan(u)}
+                        className="min-h-[36px] rounded-full bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                      >
+                        {busyId === u.id ? "Banning..." : "Yes, ban"}
+                      </button>
+                    </div>
                   ) : (
-                    <>
-                      <UserCheck size={14} aria-hidden="true" />
-                      {busyId === u.id ? "Unbanning..." : "Unban"}
-                    </>
-                  )}
-                </button>
+                    <button
+                      type="button"
+                      disabled={busyId === u.id}
+                      onClick={() => setConfirmBanId(u.id)}
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                    >
+                      <Ban size={14} aria-hidden="true" />
+                      Ban
+                    </button>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyId === u.id}
+                    onClick={() => handleToggleBan(u)}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-bold text-ink transition hover:brightness-95 disabled:opacity-50"
+                  >
+                    <UserCheck size={14} aria-hidden="true" />
+                    {busyId === u.id ? "Unbanning..." : "Unban"}
+                  </button>
+                )}
               </div>
             );
           })}
