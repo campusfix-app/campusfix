@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, FileText, LogOut, ThumbsUp } from "lucide-react";
+import {
+  CheckCircle2,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  ThumbsUp,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getConfirmedIssues, getMyIssues } from "../api/issuesApi";
 
@@ -23,9 +29,21 @@ function InfoRow({ label, value }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-4">
       <span className="text-sm font-semibold text-ink">{label}</span>
-      <span className="text-sm text-muted">{value}</span>
+      <span className="truncate text-sm text-muted">{value}</span>
     </div>
   );
+}
+
+// "@eyosiyas" for normal usernames, but never "@admin@campusfix.edu"
+function formatHandle(userName = "") {
+  return userName.includes("@") ? userName : `@${userName}`;
+}
+
+function roleLabel(role) {
+  if (role === "STUDENT") return "Student";
+  if (role === "STAFF") return "Staff";
+  if (role === "ADMIN") return "Admin";
+  return role;
 }
 
 function MePage() {
@@ -35,8 +53,11 @@ function MePage() {
   const [mine, setMine] = useState(null); // null = not loaded / failed
   const [confirmed, setConfirmed] = useState(null); // null = not loaded / failed
 
+  const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
+
   useEffect(() => {
-    if (!isLoggedIn) return;
+    // staff/admin don't report issues, so skip the student calls
+    if (!isLoggedIn || isStaff) return;
     let cancelled = false;
 
     getMyIssues()
@@ -49,7 +70,7 @@ function MePage() {
     return () => {
       cancelled = true;
     };
-  }, [isLoggedIn]);
+  }, [isLoggedIn, isStaff]);
 
   const reportedCount = mine ? mine.length : "—";
   const confirmedCount = confirmed ? confirmed.length : "—";
@@ -96,10 +117,10 @@ function MePage() {
           </div>
         </div>
         <Link
-          to="/staff/login"
+          to="/login"
           className="block text-center text-sm text-muted underline"
         >
-          Staff login
+          Staff? Log in here
         </Link>
       </div>
     );
@@ -122,40 +143,53 @@ function MePage() {
         <span className="grid h-20 w-20 place-items-center rounded-full bg-accent text-3xl font-bold text-ink">
           {initial}
         </span>
-        <p className="mt-3 text-xl font-bold text-ink">
+        <p className="mt-3 max-w-full truncate text-xl font-bold text-ink">
           {fullName || user.userName}
         </p>
-        <p className="text-sm text-muted">@{user.userName}</p>
+        <p className="max-w-full truncate text-sm text-muted">
+          {formatHandle(user.userName)}
+        </p>
         <span className="mt-3 rounded-full bg-chip px-3 py-1 text-xs font-semibold text-ink">
-          {user.role === "STUDENT" ? "Student" : user.role}
+          {roleLabel(user.role)}
         </span>
       </section>
 
-      {/* Stats: show — until the backend has /issue/mine and /issue/confirmed */}
-      <section aria-label="Your activity" className="grid grid-cols-3 gap-3">
-        <StatTile
-          label="Reported"
-          value={reportedCount}
-          icon={FileText}
-          to="/me/reports?tab=reported"
-        />
-        <StatTile
-          label="Me toos"
-          value={confirmedCount}
-          icon={ThumbsUp}
-          to="/me/reports?tab=confirmed"
-        />
-        <StatTile
-          label="Resolved"
-          value={resolvedCount}
-          icon={CheckCircle2}
-          to="/me/reports?tab=resolved"
-        />
-      </section>
+      {isStaff ? (
+        /* Staff / Admin: dashboard shortcut instead of student tiles */
+        <Link
+          to="/staff"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-bold text-ink transition hover:brightness-95"
+        >
+          <LayoutDashboard size={18} aria-hidden="true" />
+          Open Staff Dashboard
+        </Link>
+      ) : (
+        /* Student stats */
+        <section aria-label="Your activity" className="grid grid-cols-3 gap-3">
+          <StatTile
+            label="Reported"
+            value={reportedCount}
+            icon={FileText}
+            to="/me/reports?tab=reported"
+          />
+          <StatTile
+            label="Me toos"
+            value={confirmedCount}
+            icon={ThumbsUp}
+            to="/me/reports?tab=confirmed"
+          />
+          <StatTile
+            label="Resolved"
+            value={resolvedCount}
+            icon={CheckCircle2}
+            to="/me/reports?tab=resolved"
+          />
+        </section>
+      )}
 
       {/* Info rows */}
       <section className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface">
-        <InfoRow label="Username" value={`@${user.userName}`} />
+        <InfoRow label="Username" value={formatHandle(user.userName)} />
         <InfoRow label="App version" value="0.1.0" />
       </section>
 

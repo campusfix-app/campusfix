@@ -25,11 +25,6 @@ const AREAS = [
   ["CLASS", "Class"],
   ["OTHER", "Other"],
 ];
-const SEVERITIES = [
-  ["LOW", "Low"],
-  ["MEDIUM", "Medium"],
-  ["HIGH", "High"],
-];
 
 const field =
   "min-h-[44px] w-full rounded-2xl border border-line bg-bg px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-ink/20";
@@ -58,7 +53,6 @@ function ReportIssuePage() {
     room: "",
     issueType: "",
     areaType: "",
-    severity: "LOW",
     title: "",
     description: "",
   });
@@ -111,7 +105,11 @@ function ReportIssuePage() {
     try {
       await createIssue({
         ...form,
+        room: form.room.trim(),
+        title: form.title.trim(),
+        description: form.description.trim(),
         buildingId: Number(form.buildingId),
+        severity: "MEDIUM", // backend likely requires it, staff sets the real one
         photoUrl: null,
       });
       navigate("/");
@@ -172,7 +170,7 @@ function ReportIssuePage() {
               <input
                 value={form.room}
                 onChange={(e) => set("room", e.target.value)}
-                placeholder="B204"
+                placeholder="e.g. B204"
                 maxLength={20}
                 className={`${field} mt-1`}
               />
@@ -237,25 +235,6 @@ function ReportIssuePage() {
             ))}
           </div>
 
-          <p className="mt-4 text-sm font-semibold text-ink">Severity</p>
-          <div className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-chip p-1">
-            {SEVERITIES.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => set("severity", value)}
-                aria-pressed={form.severity === value}
-                className={`min-h-[44px] rounded-xl text-sm font-semibold transition ${
-                  form.severity === value
-                    ? "border border-line bg-surface text-ink shadow-sm"
-                    : "text-ink/70"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
           <label className="mt-4 block text-sm font-semibold text-ink">
             Title
             <input
@@ -277,6 +256,7 @@ function ReportIssuePage() {
               className={`${field} mt-1 py-3`}
             />
           </label>
+
           <div className="mt-4">
             <label
               htmlFor="photo"

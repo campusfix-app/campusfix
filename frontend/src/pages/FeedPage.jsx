@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Clock3, Layers, X, Search } from "lucide-react";
-import { confirmIssue, getIssues, searchIssues } from "../api/issuesApi";
+import { confirmIssue, getIssues } from "../api/issuesApi";
 import IssueCard from "../components/IssueCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -65,7 +65,6 @@ function FeedPage() {
   const [filter, setFilter] = useState("ALL");
   const [toast, setToast] = useState(null); // { type: "success" | "error", message }
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
 
   // Load the issues (runs again when "Try again" changes reloadKey)
   useEffect(() => {
@@ -93,11 +92,6 @@ function FeedPage() {
     const id = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(id);
   }, [toast]);
-  // Debounce the search query to avoid excessive filtering while typing
-  useEffect(() => {
-    const id = setTimeout(() => setDebouncedQuery(query.trim()), 300);
-    return () => clearTimeout(id);
-  }, [query]);
 
   function retry() {
     setLoading(true);
@@ -162,6 +156,10 @@ function FeedPage() {
           type: "success",
           message: "You've already reported this issue.",
         });
+        return;
+      }
+      if (err.status === 401) {
+        navigate("/login", { state: { from: location } });
         return;
       }
       setToast({
