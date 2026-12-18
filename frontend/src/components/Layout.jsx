@@ -16,9 +16,11 @@ function tabClass({ active = false, accent = false }) {
 function Layout() {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
-  // The Staff tab stays active on /staff/login AND /staff.
+  const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
+  // On /staff/login AND /staff, the page is wider and the Staff tab is active.
   const onStaff = pathname.startsWith("/staff");
+  // The Staff tab only shows for staff/admin while they are inside /staff.
+  const showStaffTab = isStaff && onStaff;
 
   return (
     <div className="min-h-screen bg-bg text-ink">
@@ -60,8 +62,7 @@ function Layout() {
               <LayoutGrid size={18} aria-hidden="true" />
               Feed
             </NavLink>
-            {/* In the bottom nav, "+ Report" wraps onto two lines.
-Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instead of px-4 */}
+
             <NavLink
               to="/report"
               className={({ isActive }) =>
@@ -71,7 +72,7 @@ Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instea
               <Plus size={18} aria-hidden="true" />
               Report
             </NavLink>
-            {/* with the User icon from lucide-react */}
+
             <NavLink
               to="/me"
               className={tabClass({ active: pathname.startsWith("/me") })}
@@ -79,11 +80,10 @@ Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instea
               <User size={18} aria-hidden="true" />
               Me
             </NavLink>
-            {isAdmin && (
-              <NavLink
-                to="/staff"
-                className={tabClass({ active: onStaff })}
-              >
+
+            {/* Appears only after staff/admin opens the dashboard from the Me page */}
+            {showStaffTab && (
+              <NavLink to="/staff" className={tabClass({ active: onStaff })}>
                 <Wrench size={18} aria-hidden="true" />
                 Staff
               </NavLink>
@@ -94,4 +94,5 @@ Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instea
     </div>
   );
 }
+
 export default Layout;

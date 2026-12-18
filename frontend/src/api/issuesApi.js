@@ -1,29 +1,7 @@
-import { delay, mockIssues } from "./client";
-import { normalizeRoom } from "../utils/room";
 import { apiRequest } from "./client";
-// the mockIssues array will later replace by getIssues function that will fetch issues from the backend.
-const issues = mockIssues;
-const reportedIssueIds = new Set();
+import { normalizeRoom } from "../utils/room";
 
-// Check whether the current user has already confirmed an issue.
-function hasCurrentUserReported(issueId) {
-  return reportedIssueIds.has(String(issueId));
-}
-
-// Add an issue to the current user's confirmed list.
-function markIssueAsReported(issueId) {
-  reportedIssueIds.add(String(issueId));
-}
-
-// Return a copy with hasReported calculated for the current user.
-function copyIssue(issue) {
-  return {
-    ...issue,
-    hasReported: hasCurrentUserReported(issue.id),
-  };
-}
-
-// Get all issues, optionally filtered by area type.
+// Get all issues.
 export async function getIssues() {
   const data = await apiRequest("/issue/all");
   return Array.isArray(data) ? data : (data?.content ?? []);
@@ -34,16 +12,17 @@ export async function getIssueById(id) {
   return apiRequest(`/issue/${id}`);
 }
 
-// Confirm an issue.
+// "Me too" on an issue.
 export async function confirmIssue(id) {
   return apiRequest(`/issue/${id}/metoo`, { method: "POST" });
 }
 
-// Check for duplicate issues.
+// Check for open issues in the same building, room and type.
 export async function checkDuplicates({ buildingId, room, issueType }) {
   const wanted = normalizeRoom(room);
+  const all = await getIssues();
 
-  return mockIssues.filter(
+  return all.filter(
     (issue) =>
       issue.buildingId === buildingId &&
       normalizeRoom(issue.room) === wanted &&
@@ -52,20 +31,9 @@ export async function checkDuplicates({ buildingId, room, issueType }) {
   );
 }
 
-// Create a new issue in the backend.
+// Create a new issue.
 export async function createIssue(payload) {
-  const {
-    buildingId,
-    areaType,
-    issueType,
-    severity,
-    room,
-    description,
-    photoUrl,
-  } = payload;
-  const descriptionWithTitle = payload.title?.trim()
-    ? `${payload.title.trim()}\n\n${description.trim()}`
-    : description;
+  const { buildingId, areaType, issueType, severity, room, photoUrl } = payload;
 
   return apiRequest("/issue/create", {
     method: "POST",
@@ -75,12 +43,14 @@ export async function createIssue(payload) {
       issueType,
       severity,
       room: normalizeRoom(room),
-      description: descriptionWithTitle,
+      title: payload.title.trim(),
+      description: payload.description.trim(),
       photoUrl,
     }),
   });
 }
-// Search for issues by query, status, and/or building ID.
+
+// Search issues by query, status and/or building (server-side, currently unused).
 export async function searchIssues({ q, status, buildingId } = {}) {
   const params = new URLSearchParams();
   if (q?.trim()) params.set("q", q.trim());
@@ -90,20 +60,20 @@ export async function searchIssues({ q, status, buildingId } = {}) {
   return apiRequest(`/issue/search/issues${qs ? `?${qs}` : ""}`);
 }
 
+// Issues I created.
 export function getMyIssues() {
   return apiRequest("/issue/mine");
 }
 
+// Issues I clicked "Me too" on.
 export function getConfirmedIssues() {
   return apiRequest("/issue/voted");
 }
+
+// Staff/admin: update status, severity and note.
 export function updateIssueAsAdmin(issueId, { status, severity, statusNote }) {
   return apiRequest(`/admin/issue/update/${issueId}`, {
     method: "PATCH",
-    body: JSON.stringify({
-      status,
-      severity,
-      statusNote,
-    }),
+    body: JSON.stringify({ status, severity, statusNote }),
   });
 }

@@ -36,6 +36,21 @@ export function AuthProvider({ children }) {
     setUser(result.user);
     return result;
   }
+
+  // Register, then log in right away
+  async function register(data) {
+    await registerUser(data);
+    return login({ userName: data.userName, password: data.password });
+  }
+
+  async function logout() {
+    try {
+      await logoutUser();
+    } finally {
+      setUser(null);
+    }
+  }
+
   const value = {
     user,
     loading,
@@ -45,13 +60,6 @@ export function AuthProvider({ children }) {
     isLoggedIn: Boolean(user),
     isAdmin: user?.role === "ADMIN",
   };
-  async function logout() {
-    try {
-      await logoutUser();
-    } finally {
-      setUser(null);
-    }
-  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -64,8 +72,4 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider.");
   }
   return context;
-}
-async function register(data) {
-  await registerUser(data);
-  return login({ userName: data.userName, password: data.password });
 }

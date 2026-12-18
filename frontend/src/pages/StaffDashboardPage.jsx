@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import {
   AlertCircle,
@@ -9,6 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { getIssues, updateIssueAsAdmin } from "../api/issuesApi";
+import { timeAgo } from "../utils/timeAgo";
+import { getIssueText } from "../utils/issueText";
 
 function StatusColumn({
   title,
@@ -32,37 +34,48 @@ function StatusColumn({
       </div>
 
       <div className="space-y-3">
-        {items.map((issue) => (
-          <button
-            key={issue.id}
-            type="button"
-            onClick={() => onSelect(issue)}
-            className={`w-full rounded-2xl border p-4 text-left transition hover:border-accent hover:shadow-md ${
-              selectedId === issue.id
-                ? "border-accent bg-accent/15"
-                : "border-line bg-surface"
-            }`}
-          >
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">#{issue.id}</span>
-              <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-ink">
-                {issue.severity}
-              </span>
-            </div>
+        {items.map((issue) => {
+          const text = getIssueText(issue);
+          const count = issue.reportCount ?? 1;
+          return (
+            <button
+              key={issue.id}
+              type="button"
+              onClick={() => onSelect(issue)}
+              className={`w-full rounded-2xl border p-4 text-left transition hover:border-accent hover:shadow-md ${
+                selectedId === issue.id
+                  ? "border-accent bg-accent/15"
+                  : "border-line bg-surface"
+              }`}
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs text-muted">#{issue.id}</span>
+                <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-ink">
+                  {issue.severity}
+                </span>
+              </div>
 
-            <h3 className="mb-1 font-semibold text-ink">
-              {issue.title || issue.issueType}
-            </h3>
+              <h3 className="font-bold leading-snug text-ink">
+                {text.title || issue.issueType}
+              </h3>
 
-            <p className="text-sm text-muted">
-              {issue.room} · {issue.buildingName}
-            </p>
+              {text.body && (
+                <p className="mt-1 line-clamp-2 text-sm font-normal text-muted">
+                  {text.body}
+                </p>
+              )}
 
-            <p className="mt-3 text-xs text-muted">
-              {issue.reportCount ?? 1} reports
-            </p>
-          </button>
-        ))}
+              <p className="mt-2 text-xs text-muted">
+                {issue.room} · {issue.buildingName}
+              </p>
+
+              <p className="mt-2 text-xs text-muted">
+                {count} {count === 1 ? "report" : "reports"} · Updated{" "}
+                {timeAgo(issue.updatedAt ?? issue.createdAt)}
+              </p>
+            </button>
+          );
+        })}
 
         {items.length === 0 && (
           <p className="rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted">
@@ -88,26 +101,26 @@ function StaffDashboardPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
+  const panelRef = useRef(null);
+
+  function applyIssues(issueList, targetId) {
+    setIssues(issueList);
+    if (!targetId) return;
+    const found = issueList.find((i) => i.id === targetId);
+    if (found) {
+      setSelectedIssue(found);
+      setSeverity(found.severity);
+      setStatus(found.status);
+      setStatusNote(found.statusNote ?? "");
+    }
+  }
 
   async function loadIssues() {
     try {
       setLoading(true);
       setError("");
-
       const data = await getIssues();
-      const issueList = data.content ?? data;
-      setIssues(issueList);
-
-      const targetId = selectedIssue?.id ?? initialSelectedId;
-      if (targetId) {
-        const updated = issueList.find((i) => i.id === targetId);
-        if (updated) {
-          setSelectedIssue(updated);
-          setSeverity(updated.severity);
-          setStatus(updated.status);
-          setStatusNote(updated.statusNote ?? "");
-        }
-      }
+      applyIssues(data.content ?? data, selectedIssue?.id ?? initialSelectedId);
     } catch (err) {
       setError(err.message || "Failed to load issues.");
     } finally {
@@ -116,20 +129,56 @@ function StaffDashboardPage() {
   }
 
   useEffect(() => {
-    loadIssues();
+    let cancelled = false;
+
+    getIssues()
+      .then((data) => {
+        if (!cancelled) applyIssues(data.content ?? data, initialSelectedId);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "Failed to load issues.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
+  // On phones/tablets the panel is below the board, so scroll down to it
+  useEffect(() => {
+    if (!selectedIssue?.id) return;
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [selectedIssue?.id]);
   function selectIssue(issue) {
     setSelectedIssue(issue);
     setSeverity(issue.severity);
     setStatus(issue.status);
     setStatusNote(issue.statusNote ?? "");
     setSavedMessage("");
+    setError("");
   }
 
+  // Any edit clears the "Issue updated." message
+  function change(setter) {
+    return (e) => {
+      setter(e.target.value);
+      setSavedMessage("");
+    };
+  }
+
+  // True only when the form differs from what is saved on the issue
+  const dirty =
+    !!selectedIssue &&
+    (severity !== selectedIssue.severity ||
+      status !== selectedIssue.status ||
+      statusNote !== (selectedIssue.statusNote ?? ""));
+
   async function handleUpdate() {
-    if (!selectedIssue) return;
+    if (!selectedIssue || !dirty || saving) return; // blocks repeat requests
 
     try {
       setSaving(true);
@@ -148,12 +197,13 @@ function StaffDashboardPage() {
         status,
         severity,
         statusNote,
+        updatedAt: updated?.updatedAt ?? new Date().toISOString(),
       };
 
       setIssues((prev) =>
         prev.map((i) => (i.id === selectedIssue.id ? updatedIssue : i)),
       );
-      setSelectedIssue(updatedIssue);
+      setSelectedIssue(updatedIssue); // form now matches, so dirty = false
       setSavedMessage("Issue updated.");
     } catch (err) {
       setError(err.message || "Failed to update issue.");
@@ -174,6 +224,9 @@ function StaffDashboardPage() {
       </div>
     );
   }
+
+  const selectedText = selectedIssue ? getIssueText(selectedIssue) : null;
+  const selectedCount = selectedIssue?.reportCount ?? 1;
 
   return (
     <div className="min-h-screen bg-bg p-4 md:p-8">
@@ -238,7 +291,7 @@ function StaffDashboardPage() {
         </div>
 
         {/* Review panel */}
-        <div className="min-w-0">
+        <div ref={panelRef} className="min-w-0 scroll-mt-4">
           {selectedIssue ? (
             <div className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
               <div className="mb-5 flex items-center justify-between">
@@ -256,26 +309,33 @@ function StaffDashboardPage() {
               <p className="mb-1 text-xs font-semibold text-muted">
                 ISSUE #{selectedIssue.id}
               </p>
-              <h3 className="mb-2 text-lg font-bold text-ink">
-                {selectedIssue.title || selectedIssue.issueType}
+              <h3 className="text-lg font-bold leading-snug text-ink">
+                {selectedText.title || selectedIssue.issueType}
               </h3>
-              <p className="mb-3 text-sm text-muted">
+              {selectedText.body && (
+                <p className="mt-2 whitespace-pre-wrap text-sm font-normal leading-relaxed text-ink/80">
+                  {selectedText.body}
+                </p>
+              )}
+              <p className="mt-3 text-sm text-muted">
                 {selectedIssue.room} · {selectedIssue.buildingName}
-              </p>
-              <p className="mb-4 text-sm leading-relaxed text-ink/80">
-                {selectedIssue.description}
               </p>
 
               {selectedIssue.photoUrl && (
                 <img
                   src={selectedIssue.photoUrl}
                   alt="Reported issue"
-                  className="mb-4 max-h-56 w-full rounded-2xl object-cover"
+                  className="mt-4 max-h-56 w-full rounded-2xl object-cover"
                 />
               )}
 
-              <p className="mb-5 text-sm text-muted">
-                {selectedIssue.reportCount ?? 1} student reports
+              <p className="mb-1 mt-3 text-sm text-muted">
+                {selectedCount} student{" "}
+                {selectedCount === 1 ? "report" : "reports"}
+              </p>
+              <p className="mb-5 text-xs text-muted">
+                Reported {timeAgo(selectedIssue.createdAt)} · Updated{" "}
+                {timeAgo(selectedIssue.updatedAt ?? selectedIssue.createdAt)}
               </p>
 
               <div className="mb-4">
@@ -284,7 +344,7 @@ function StaffDashboardPage() {
                 </label>
                 <select
                   value={severity}
-                  onChange={(e) => setSeverity(e.target.value)}
+                  onChange={change(setSeverity)}
                   className="min-h-[44px] w-full rounded-2xl border border-line bg-bg px-3 text-ink"
                 >
                   <option value="LOW">Low</option>
@@ -299,7 +359,7 @@ function StaffDashboardPage() {
                 </label>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value)}
+                  onChange={change(setStatus)}
                   className="min-h-[44px] w-full rounded-2xl border border-line bg-bg px-3 text-ink"
                 >
                   <option value="PENDING">Pending</option>
@@ -314,7 +374,7 @@ function StaffDashboardPage() {
                 </label>
                 <textarea
                   value={statusNote}
-                  onChange={(e) => setStatusNote(e.target.value)}
+                  onChange={change(setStatusNote)}
                   placeholder="Write an update about this issue..."
                   rows={4}
                   className="w-full resize-none rounded-2xl border border-line bg-bg p-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
@@ -330,10 +390,14 @@ function StaffDashboardPage() {
               <button
                 type="button"
                 onClick={handleUpdate}
-                disabled={saving}
+                disabled={!dirty || saving}
                 className="min-h-[44px] w-full rounded-full bg-accent font-bold text-ink transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? "Updating..." : "Update Issue"}
+                {saving
+                  ? "Updating..."
+                  : dirty
+                    ? "Update Issue"
+                    : "Up to date ✓"}
               </button>
             </div>
           ) : (

@@ -7,6 +7,7 @@ import OverdueBadge from "../components/OverdueBadge";
 import SeverityPill from "../components/SeverityPill";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
+import { timeAgo } from "../utils/timeAgo";
 
 function IssueDetailPage() {
   const { id } = useParams();
@@ -20,7 +21,8 @@ function IssueDetailPage() {
   const issue = loading ? null : loadedIssue.issue;
   const notFound = !loading && loadedIssue.notFound;
   const navigate = useNavigate();
-  const { isLoggedIn, loading: authLoading } = useAuth();
+  const { user, isLoggedIn, loading: authLoading } = useAuth();
+  const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +67,11 @@ function IssueDetailPage() {
           issue: { ...issue, hasReported: true },
           notFound: false,
         });
+        return;
+      }
+      // 👇 new: session expired, send them to log in
+      if (err.status === 401) {
+        navigate("/login", { state: { from: { pathname: `/issues/${id}` } } });
         return;
       }
       setError(err.message || "Couldn't add your report. Try again.");
@@ -130,7 +137,7 @@ function IssueDetailPage() {
 
       <article className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
         <p className="text-sm font-semibold text-muted">
-          {issue.room} · {issue.buildingName}
+          {issue.room} · {issue.buildingName} · {timeAgo(issue.createdAt)}
         </p>
 
         <h1 className="mt-2 text-2xl font-bold leading-tight text-ink">
@@ -174,20 +181,21 @@ function IssueDetailPage() {
           <span className="text-sm font-semibold text-muted">
             {issue.reportCount} {issue.reportCount === 1 ? "report" : "reports"}
           </span>
-
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={disabled}
-            className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-7 text-base font-bold transition ${
-              disabled
-                ? "cursor-not-allowed bg-chip text-muted"
-                : "bg-accent text-ink hover:brightness-95"
-            }`}
-          >
-            {!disabled && <Plus size={18} aria-hidden="true" />}
-            {buttonLabel}
-          </button>
+          {!isStaff && (
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={disabled}
+              className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-7 text-base font-bold transition ${
+                disabled
+                  ? "cursor-not-allowed bg-chip text-muted"
+                  : "bg-accent text-ink hover:brightness-95"
+              }`}
+            >
+              {!disabled && <Plus size={18} aria-hidden="true" />}
+              {buttonLabel}
+            </button>
+          )}
         </div>
 
         {error && (
