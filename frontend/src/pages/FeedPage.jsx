@@ -243,7 +243,11 @@ function FeedPage() {
         </div>
 
         {loading ? (
-          <div className="space-y-3" aria-label="Loading issues">
+          <div
+            className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
+            aria-label="Loading issues"
+          >
+            <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
           </div>
@@ -288,7 +292,7 @@ function FeedPage() {
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {visibleIssues.map((issue) => (
               <IssueCard
                 key={issue.id}
