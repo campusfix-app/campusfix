@@ -1,17 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckCircle2, FileText, LogOut, ThumbsUp } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { getConfirmedIssues, getMyIssues } from "../api/issuesApi";
 
-function StatTile({ label, value, icon: Icon }) {
+function StatTile({ label, value, icon: Icon, to }) {
   return (
-    <div className="rounded-3xl border border-line bg-surface p-4">
+    <Link
+      to={to}
+      className="rounded-3xl border border-line bg-surface p-4 transition duration-200 hover:-translate-y-1 hover:bg-chip hover:shadow-md"
+    >
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-chip text-ink">
         <Icon size={18} aria-hidden="true" />
       </span>
       <p className="mt-3 text-3xl font-bold text-ink">{value}</p>
       <p className="text-xs font-semibold text-muted">{label}</p>
-    </div>
+    </Link>
   );
 }
 
@@ -28,6 +32,30 @@ function MePage() {
   const { user, isLoggedIn, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
+  const [mine, setMine] = useState(null); // null = not loaded / failed
+  const [confirmed, setConfirmed] = useState(null); // null = not loaded / failed
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let cancelled = false;
+
+    getMyIssues()
+      .then((d) => !cancelled && setMine(d))
+      .catch(() => {}); // endpoint missing = tiles keep showing —
+    getConfirmedIssues()
+      .then((d) => !cancelled && setConfirmed(d))
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn]);
+
+  const reportedCount = mine ? mine.length : "—";
+  const confirmedCount = confirmed ? confirmed.length : "—";
+  const resolvedCount = mine
+    ? mine.filter((i) => i.status === "RESOLVED").length
+    : "—";
 
   async function handleLogout() {
     try {
@@ -103,11 +131,26 @@ function MePage() {
         </span>
       </section>
 
-      {/* Stats: placeholders until the backend has /issue/mine */}
+      {/* Stats: show — until the backend has /issue/mine and /issue/confirmed */}
       <section aria-label="Your activity" className="grid grid-cols-3 gap-3">
-        <StatTile label="Reported" value="—" icon={FileText} />
-        <StatTile label="Me toos" value="—" icon={ThumbsUp} />
-        <StatTile label="Resolved" value="—" icon={CheckCircle2} />
+        <StatTile
+          label="Reported"
+          value={reportedCount}
+          icon={FileText}
+          to="/me/reports?tab=reported"
+        />
+        <StatTile
+          label="Me toos"
+          value={confirmedCount}
+          icon={ThumbsUp}
+          to="/me/reports?tab=confirmed"
+        />
+        <StatTile
+          label="Resolved"
+          value={resolvedCount}
+          icon={CheckCircle2}
+          to="/me/reports?tab=resolved"
+        />
       </section>
 
       {/* Info rows */}

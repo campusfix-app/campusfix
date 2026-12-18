@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Asterisk, Building2, LayoutGrid, Plus } from "lucide-react";
+import { Asterisk, User, LayoutGrid, Plus } from "lucide-react";
 
 // One function builds the look of every tab in the bottom nav.
 // accent = the lime "Report" button, active = the page you are on.
@@ -71,7 +71,7 @@ Fix: add whitespace-nowrap to the tab classes in Layout.jsx, and use px-3 instea
               to="/me"
               className={tabClass({ active: pathname.startsWith("/me") })}
             >
-              <Building2 size={18} aria-hidden="true" />
+              <User size={18} aria-hidden="true" />
               Me
             </NavLink>
           </div>
