@@ -92,7 +92,7 @@ function IssueCard({ issue, onConfirm }) {
         {showOverdue && <OverdueBadge />}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm font-medium text-muted">
           {count} {count === 1 ? "report" : "reports"}
         </span>
@@ -105,7 +105,7 @@ function IssueCard({ issue, onConfirm }) {
             }}
             onKeyDown={(event) => event.stopPropagation()}
             disabled={disabled}
-            className={`inline-flex min-h-[44px] min-w-[9rem] items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition ${
+            className={`inline-flex min-h-[44px] min-w-[7.5rem] sm:min-w-[9rem] items-center justify-center gap-2 rounded-full px-5 sm:px-6 text-sm font-semibold transition ${
               disabled
                 ? "cursor-not-allowed bg-chip text-muted"
                 : "bg-accent text-ink hover:brightness-95"
