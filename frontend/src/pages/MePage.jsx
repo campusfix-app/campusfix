@@ -1,9 +1,33 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { CheckCircle2, FileText, LogOut, ThumbsUp } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+
+function StatTile({ label, value, icon: Icon }) {
+  return (
+    <div className="rounded-3xl border border-line bg-surface p-4">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-chip text-ink">
+        <Icon size={18} aria-hidden="true" />
+      </span>
+      <p className="mt-3 text-3xl font-bold text-ink">{value}</p>
+      <p className="text-xs font-semibold text-muted">{label}</p>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 py-4">
+      <span className="text-sm font-semibold text-ink">{label}</span>
+      <span className="text-sm text-muted">{value}</span>
+    </div>
+  );
+}
 
 function MePage() {
   const { user, isLoggedIn, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
 
   async function handleLogout() {
     try {
@@ -54,6 +78,7 @@ function MePage() {
   }
 
   // Logged in
+  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
   const initial = (
     user.firstName?.[0] ??
     user.userName?.[0] ??
@@ -64,27 +89,66 @@ function MePage() {
     <div className="space-y-6">
       <h1 className="text-4xl font-bold tracking-tight text-ink">Me</h1>
 
-      <div className="flex items-center gap-4 rounded-3xl border border-line bg-surface p-5">
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-accent text-xl font-bold text-ink">
+      {/* Profile header */}
+      <section className="flex flex-col items-center rounded-3xl border border-line bg-surface p-6 text-center">
+        <span className="grid h-20 w-20 place-items-center rounded-full bg-accent text-3xl font-bold text-ink">
           {initial}
         </span>
-        <div className="min-w-0">
-          <p className="truncate text-lg font-bold text-ink">
-            {user.firstName} {user.lastName}
+        <p className="mt-3 text-xl font-bold text-ink">
+          {fullName || user.userName}
+        </p>
+        <p className="text-sm text-muted">@{user.userName}</p>
+        <span className="mt-3 rounded-full bg-chip px-3 py-1 text-xs font-semibold text-ink">
+          {user.role === "STUDENT" ? "Student" : user.role}
+        </span>
+      </section>
+
+      {/* Stats: placeholders until the backend has /issue/mine */}
+      <section aria-label="Your activity" className="grid grid-cols-3 gap-3">
+        <StatTile label="Reported" value="—" icon={FileText} />
+        <StatTile label="Me toos" value="—" icon={ThumbsUp} />
+        <StatTile label="Resolved" value="—" icon={CheckCircle2} />
+      </section>
+
+      {/* Info rows */}
+      <section className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface">
+        <InfoRow label="Username" value={`@${user.userName}`} />
+        <InfoRow label="App version" value="0.1.0" />
+      </section>
+
+      {/* Logout with confirm */}
+      {confirming ? (
+        <div className="space-y-3 rounded-3xl border border-red-200 bg-red-50 p-4 text-center">
+          <p className="text-sm font-semibold text-red-800">
+            Log out of CampusFix?
           </p>
-          <p className="truncate text-sm text-muted">@{user.userName}</p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="min-h-[44px] flex-1 rounded-full border border-line bg-surface text-sm font-semibold text-ink hover:bg-chip"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="min-h-[44px] flex-1 rounded-full bg-red-600 text-sm font-semibold text-white hover:bg-red-700"
+            >
+              Log out
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* TODO: My reports list, needs a backend endpoint (GET /issue/mine) */}
-
-      <button
-        type="button"
-        onClick={handleLogout}
-        className="min-h-[44px] w-full rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
-      >
-        Log out
-      </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-surface px-5 text-sm font-semibold text-red-700 hover:bg-red-50"
+        >
+          <LogOut size={16} aria-hidden="true" />
+          Log out
+        </button>
+      )}
     </div>
   );
 }
