@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   Clock,
   RefreshCw,
+  Users,
   Wrench,
   X,
 } from "lucide-react";
 import { getIssues, updateIssueAsAdmin } from "../api/issuesApi";
+import StaffUsersPanel from "../components/StaffUsersPanel";
 import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/timeAgo";
 import { getIssueText } from "../utils/issueText";
@@ -92,6 +94,7 @@ function StaffDashboardPage() {
   const location = useLocation();
   const initialSelectedId = location.state?.selectedId ?? null;
   const { showToast } = useToast();
+  const [activeTab, setActiveTab] = useState("issues"); // "issues" | "users"
   const [issues, setIssues] = useState([]);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
@@ -253,7 +256,7 @@ function StaffDashboardPage() {
   return (
     <div className="min-h-screen bg-bg py-2 sm:p-4 md:p-6">
       {/* Header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2">
             <Wrench className="text-ink" size={18} />
@@ -261,27 +264,68 @@ function StaffDashboardPage() {
               CAMPUSFIX · STAFF
             </span>
           </div>
-          <h1 className="text-3xl font-bold text-ink">Issue Management</h1>
-          <p className="mt-1 text-muted">Review and manage campus issues.</p>
+          <h1 className="text-3xl font-bold text-ink">
+            {activeTab === "issues" ? "Issue Management" : "User Management"}
+          </h1>
+          <p className="mt-1 text-muted">
+            {activeTab === "issues"
+              ? "Review and manage campus issues."
+              : "View registered students and ban or unban accounts."}
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadIssues}
-          className="flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-chip"
-        >
-          <RefreshCw size={16} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full border border-line bg-surface p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("issues")}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition sm:text-sm ${
+                activeTab === "issues"
+                  ? "bg-ink text-white"
+                  : "text-ink/80 hover:bg-chip"
+              }`}
+            >
+              <Wrench size={15} aria-hidden="true" />
+              Issues
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("users")}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition sm:text-sm ${
+                activeTab === "users"
+                  ? "bg-ink text-white"
+                  : "text-ink/80 hover:bg-chip"
+              }`}
+            >
+              <Users size={15} aria-hidden="true" />
+              Users
+            </button>
+          </div>
+
+          {activeTab === "issues" && (
+            <button
+              type="button"
+              onClick={loadIssues}
+              className="flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-chip"
+            >
+              <RefreshCw size={16} />
+              Refresh
+            </button>
+          )}
+        </div>
       </div>
 
-      {error && (
-        <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {activeTab === "users" ? (
+        <StaffUsersPanel />
+      ) : (
+        <>
+          {error && (
+            <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Issue board */}
         <div className="lg:col-span-2">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -459,6 +503,8 @@ function StaffDashboardPage() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
