@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { AuthProvider } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
 import Layout from "./components/Layout";
 import FeedPage from "./pages/FeedPage";
 import ReportIssuePage from "./pages/ReportIssuePage";
@@ -63,7 +64,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AnimatedRoutes />
+        <ToastProvider>
+          <AnimatedRoutes />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );

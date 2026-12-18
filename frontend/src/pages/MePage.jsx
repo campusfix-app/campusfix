@@ -14,12 +14,12 @@ function StatTile({ label, value, icon: Icon, to }) {
   return (
     <Link
       to={to}
-      className="rounded-3xl border border-line bg-surface p-4 transition duration-200 hover:-translate-y-1 hover:bg-chip hover:shadow-md"
+      className="rounded-3xl border border-line bg-surface p-3 sm:p-4 transition duration-200 hover:-translate-y-1 hover:bg-chip hover:shadow-md"
     >
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-chip text-ink">
         <Icon size={18} aria-hidden="true" />
       </span>
-      <p className="mt-3 text-3xl font-bold text-ink">{value}</p>
+      <p className="mt-3 text-2xl font-bold text-ink sm:text-3xl">{value}</p>
       <p className="text-xs font-semibold text-muted">{label}</p>
     </Link>
   );

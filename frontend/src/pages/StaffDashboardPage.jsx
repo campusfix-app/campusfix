@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { getIssues, updateIssueAsAdmin } from "../api/issuesApi";
+import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/timeAgo";
 import { getIssueText } from "../utils/issueText";
 
@@ -90,6 +91,7 @@ function StatusColumn({
 function StaffDashboardPage() {
   const location = useLocation();
   const initialSelectedId = location.state?.selectedId ?? null;
+  const { showToast } = useToast();
   const [issues, setIssues] = useState([]);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
@@ -177,8 +179,8 @@ function StaffDashboardPage() {
       status !== selectedIssue.status ||
       statusNote !== (selectedIssue.statusNote ?? ""));
 
-  async function handleUpdate() {
-    if (!selectedIssue || !dirty || saving) return; // blocks repeat requests
+  async function savePatch(nextStatus, nextSeverity, nextNote, successText) {
+    if (!selectedIssue || saving) return;
 
     try {
       setSaving(true);
@@ -186,30 +188,50 @@ function StaffDashboardPage() {
       setSavedMessage("");
 
       const updated = await updateIssueAsAdmin(selectedIssue.id, {
-        status,
-        severity,
-        statusNote,
+        status: nextStatus,
+        severity: nextSeverity,
+        statusNote: nextNote,
       });
 
       const updatedIssue = {
         ...selectedIssue,
         ...(updated ?? {}),
-        status,
-        severity,
-        statusNote,
+        status: nextStatus,
+        severity: nextSeverity,
+        statusNote: nextNote,
         updatedAt: updated?.updatedAt ?? new Date().toISOString(),
       };
 
       setIssues((prev) =>
         prev.map((i) => (i.id === selectedIssue.id ? updatedIssue : i)),
       );
-      setSelectedIssue(updatedIssue); // form now matches, so dirty = false
-      setSavedMessage("Issue updated.");
+      setSelectedIssue(updatedIssue);
+      setStatus(nextStatus);
+      setSeverity(nextSeverity);
+      setStatusNote(nextNote);
+      setSavedMessage(successText);
+      showToast({ type: "success", message: successText });
     } catch (err) {
-      setError(err.message || "Failed to update issue.");
+      const msg = err.message || "Failed to update issue.";
+      setError(msg);
+      showToast({ type: "error", message: msg });
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleUpdate() {
+    if (!selectedIssue || !dirty || saving) return; // blocks repeat requests
+    await savePatch(status, severity, statusNote, "Issue updated.");
+  }
+
+  async function handleQuickStatus(nextStatus) {
+    if (!selectedIssue || saving) return;
+    const label =
+      nextStatus === "IN_PROGRESS"
+        ? "Marked as In Progress."
+        : "Marked as Resolved.";
+    await savePatch(nextStatus, severity, statusNote, label);
   }
 
   const pending = issues.filter((i) => i.status === "PENDING");
@@ -229,7 +251,7 @@ function StaffDashboardPage() {
   const selectedCount = selectedIssue?.reportCount ?? 1;
 
   return (
-    <div className="min-h-screen bg-bg p-4 md:p-8">
+    <div className="min-h-screen bg-bg py-2 sm:p-4 md:p-6">
       {/* Header */}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -333,10 +355,36 @@ function StaffDashboardPage() {
                 {selectedCount} student{" "}
                 {selectedCount === 1 ? "report" : "reports"}
               </p>
-              <p className="mb-5 text-xs text-muted">
+              <p className="mb-4 text-xs text-muted">
                 Reported {timeAgo(selectedIssue.createdAt)} · Updated{" "}
                 {timeAgo(selectedIssue.updatedAt ?? selectedIssue.createdAt)}
               </p>
+
+              {/* Quick actions */}
+              {selectedIssue.status !== "RESOLVED" && (
+                <div className="mb-5 flex flex-wrap gap-2">
+                  {selectedIssue.status === "PENDING" && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleQuickStatus("IN_PROGRESS")}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-4 text-xs font-bold text-blue-800 transition hover:bg-blue-100 disabled:opacity-50"
+                    >
+                      <Clock size={15} aria-hidden="true" />
+                      Start Work
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleQuickStatus("RESOLVED")}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-4 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
+                  >
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    Mark Resolved
+                  </button>
+                </div>
+              )}
 
               <div className="mb-4">
                 <label className="mb-2 block text-sm font-semibold text-ink">

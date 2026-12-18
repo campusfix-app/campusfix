@@ -149,7 +149,7 @@ function ReportIssuePage() {
             <MapPin size={18} aria-hidden="true" />
             Location
           </h2>
-          <div className="mt-3 grid grid-cols-[1fr_8rem] gap-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem]">
             <label className="block text-sm font-semibold text-ink">
               Building
               <select

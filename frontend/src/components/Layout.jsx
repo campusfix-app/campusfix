@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 // accent = the lime "Report" button, active = the page you are on.
 function tabClass({ active = false, accent = false }) {
   const base =
-    "flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition";
+    "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-full px-2.5 sm:px-3 text-xs sm:text-sm font-semibold transition";
   if (accent) {
     return `${base} bg-accent text-ink ${active ? "ring-2 ring-ink/15" : ""}`;
   }
@@ -23,7 +23,7 @@ function Layout() {
   const showStaffTab = isStaff && onStaff;
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className="min-h-screen overflow-x-hidden bg-bg text-ink">
       {/* Centered column: phone = full width, laptop = readable column (wider on /staff) */}
       <div
         className={`mx-auto px-4 pb-28 ${onStaff ? "max-w-6xl" : "max-w-xl"}`}
@@ -46,13 +46,13 @@ function Layout() {
         </main>
       </div>
 
-      {/* Floating bottom nav, centered on phone and laptop */}
+      {/* Floating glass bottom nav, centered on phone and laptop */}
       {!["/login", "/register"].includes(pathname) && (
         <nav
           aria-label="Main"
-          className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full border border-line bg-surface p-2 shadow-lg"
+          className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full border border-white/60 bg-surface/80 p-2 shadow-lg backdrop-blur-md"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {/* "end" = Feed is active only on exactly "/" */}
             <NavLink
               to="/"

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardCheck, Clock3, Layers, X, Search } from "lucide-react";
+import { ClipboardCheck, Clock3, Layers, Search } from "lucide-react";
 import { confirmIssue, getIssues } from "../api/issuesApi";
 import IssueCard from "../components/IssueCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 const FILTERS = [
   { label: "All", value: "ALL" },
@@ -57,13 +58,13 @@ function FeedPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoggedIn } = useAuth();
+  const { showToast } = useToast();
 
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false); // the list failed to load
   const [reloadKey, setReloadKey] = useState(0); // changing it reloads the list
   const [filter, setFilter] = useState("ALL");
-  const [toast, setToast] = useState(null); // { type: "success" | "error", message }
   const [query, setQuery] = useState("");
 
   // Load the issues (runs again when "Try again" changes reloadKey)
@@ -85,13 +86,6 @@ function FeedPage() {
       cancelled = true;
     };
   }, [reloadKey]);
-
-  // Hide the toast after 4 seconds
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(id);
-  }, [toast]);
 
   function retry() {
     setLoading(true);
@@ -141,7 +135,7 @@ function FeedPage() {
             : issue,
         ),
       );
-      setToast({
+      showToast({
         type: "success",
         message: "Thanks for confirming this issue.",
       });
@@ -152,7 +146,7 @@ function FeedPage() {
             i.id === issueId ? { ...i, hasReported: true } : i,
           ),
         );
-        setToast({
+        showToast({
           type: "success",
           message: "You've already reported this issue.",
         });
@@ -162,7 +156,7 @@ function FeedPage() {
         navigate("/login", { state: { from: location } });
         return;
       }
-      setToast({
+      showToast({
         type: "error",
         message: err.message || "Couldn't add your report. Try again.",
       });
@@ -173,10 +167,10 @@ function FeedPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight text-ink">
+          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             Campus issues
           </h1>
-          <p className="mt-1 text-base text-muted">
+          <p className="mt-1 text-sm text-muted sm:text-base">
             See what's broken and add your voice.
           </p>
         </div>
@@ -305,27 +299,6 @@ function FeedPage() {
           </div>
         )}
       </section>
-
-      {toast && (
-        <div
-          role={toast.type === "error" ? "alert" : "status"}
-          className={`fixed bottom-24 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg ${
-            toast.type === "error"
-              ? "border-red-200 bg-red-50 text-red-800"
-              : "border-line bg-surface text-ink"
-          }`}
-        >
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label="Dismiss message"
-            className="rounded-full p-1 hover:bg-black/5"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }
