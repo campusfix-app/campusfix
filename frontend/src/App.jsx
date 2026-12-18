@@ -11,6 +11,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import MePage from "./pages/MePage";
+import MyReportsPage from "./pages/MyReportsPage";
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -26,6 +27,14 @@ function AnimatedRoutes() {
         <Route element={<Layout />}>
           <Route path="/" element={<FeedPage />} />
           <Route path="/me" element={<MePage />} />
+          <Route
+            path="/me/reports"
+            element={
+              <ProtectedRoute>
+                <MyReportsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/report"
             element={

@@ -89,3 +89,11 @@ export async function searchIssues({ q, status, buildingId } = {}) {
   const qs = params.toString();
   return apiRequest(`/issue/search/issues${qs ? `?${qs}` : ""}`);
 }
+
+export function getMyIssues() {
+  return apiRequest("/issue/mine");
+}
+
+export function getConfirmedIssues() {
+  return apiRequest("/issue/voted");
+}
