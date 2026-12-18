@@ -240,7 +240,7 @@ function MePage() {
             />
             <InfoRow label="Role" value={roleLabel(user.role)} />
             <InfoRow label="Facilities help" value="facilities@campusfix.edu" />
-            <InfoRow label="App version" value="0.1.0" />
+            <InfoRow label="App version" value="1.0.0" />
           </section>
 
           {/* Logout with confirm */}
