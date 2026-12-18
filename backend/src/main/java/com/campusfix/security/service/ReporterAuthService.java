@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -24,14 +25,14 @@ import org.springframework.stereotype.Service;
 public class ReporterAuthService {
     private final ReporterUserRepository reporterUserRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
+    private final AuthenticationProvider reporterAuthenticationProvider;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public ReporterAuthService(ReporterUserRepository reporterUserRepository, PasswordEncoder passwordEncoder,
-                               AuthenticationManager authenticationManager   ) {
+                               AuthenticationProvider reporterAuthenticationProvider   ) {
         this.reporterUserRepository = reporterUserRepository;
         this.passwordEncoder = passwordEncoder;
-        this.authenticationManager = authenticationManager;
+        this.reporterAuthenticationProvider = reporterAuthenticationProvider;
 
     }
     public ReporterResponseDTO register(ReporterRegisterRequestDTO request) {
@@ -53,7 +54,7 @@ public class ReporterAuthService {
     public ReporterResponseDTO login(ReporterLoginRequestDTO request,
                                      HttpServletRequest httpServletRequest,
                                      HttpServletResponse httpServletResponse) {
-        Authentication authentication = authenticationManager.authenticate(
+        Authentication authentication = reporterAuthenticationProvider.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username().trim().toLowerCase(),request.password())
         );
         SecurityContext context = SecurityContextHolder.createEmptyContext();
