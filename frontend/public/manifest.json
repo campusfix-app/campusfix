@@ -1,0 +1,17 @@
+{
+  "name": "CampusFix",
+  "short_name": "CampusFix",
+  "description": "Report and track campus maintenance issues.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f5",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
