@@ -13,6 +13,19 @@ const FILTERS = [
   { label: "Class", value: "CLASS" },
 ];
 
+const STATUS_FILTERS = [
+  { label: "All statuses", value: "ALL" },
+  { label: "Pending", value: "PENDING" },
+  { label: "In Progress", value: "IN_PROGRESS" },
+  { label: "Resolved", value: "RESOLVED" },
+];
+
+const SORT_OPTIONS = [
+  { label: "Most recent first", value: "RECENT" },
+  { label: "Most reported", value: "REPORTS" },
+  { label: "Overdue first", value: "OVERDUE" },
+];
+
 function StatTile({ label, value, icon: Icon, highlight = false }) {
   return (
     <div
@@ -65,6 +78,8 @@ function FeedPage() {
   const [loadError, setLoadError] = useState(false); // the list failed to load
   const [reloadKey, setReloadKey] = useState(0); // changing it reloads the list
   const [filter, setFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState("RECENT");
   const [query, setQuery] = useState("");
 
   // Load the issues (runs again when "Try again" changes reloadKey)
@@ -98,18 +113,28 @@ function FeedPage() {
 
     const filtered = issues.filter((issue) => {
       const matchesArea = filter === "ALL" || issue.areaType === filter;
+      const matchesStatus =
+        statusFilter === "ALL" || issue.status === statusFilter;
       const matchesQuery =
         !q ||
         [issue.title, issue.description, issue.room, issue.buildingName]
           .filter(Boolean)
           .some((field) => field.toLowerCase().includes(q));
-      return matchesArea && matchesQuery;
+      return matchesArea && matchesStatus && matchesQuery;
     });
 
-    return [...filtered].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-    );
-  }, [issues, filter, query]);
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "REPORTS") {
+        const diff = (b.reportCount ?? 1) - (a.reportCount ?? 1);
+        if (diff !== 0) return diff;
+      } else if (sortBy === "OVERDUE") {
+        const aOverdue = a.escalated && a.status !== "RESOLVED" ? 1 : 0;
+        const bOverdue = b.escalated && b.status !== "RESOLVED" ? 1 : 0;
+        if (bOverdue !== aOverdue) return bOverdue - aOverdue;
+      }
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+  }, [issues, filter, statusFilter, sortBy, query]);
 
   // TODO: replace with GET /api/stats (these only count the loaded issues)
   const openCount = issues.filter(
@@ -234,12 +259,50 @@ function FeedPage() {
         })}
       </div>
 
+      {/* Status filter pills */}
+      <div
+        role="group"
+        aria-label="Filter by status"
+        className="flex flex-wrap gap-2"
+      >
+        {STATUS_FILTERS.map((s) => {
+          const active = statusFilter === s.value;
+          return (
+            <button
+              key={s.value}
+              type="button"
+              onClick={() => setStatusFilter(s.value)}
+              aria-pressed={active}
+              className={`min-h-[36px] rounded-full px-4 text-xs font-semibold transition ${
+                active
+                  ? "bg-accent text-ink"
+                  : "border border-line bg-surface text-muted hover:bg-chip hover:text-ink"
+              }`}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold text-ink">Latest reports</h2>
-          <span className="text-xs font-medium text-muted">
-            Most recent first
-          </span>
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-muted">
+            <span className="sr-only">Sort issues</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort issues"
+              className="min-h-[36px] rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {loading ? (
@@ -277,14 +340,22 @@ function FeedPage() {
               Nothing broken here
             </h3>
             <p className="mt-1 text-sm text-muted">
-              {filter === "ALL"
-                ? "No issues reported yet. Report something new."
-                : `No issues reported for ${filterLabel}. Try another filter or report something new.`}
+              {query.trim() || statusFilter !== "ALL"
+                ? "No issues match your current filters."
+                : filter === "ALL"
+                  ? "No issues reported yet. Report something new."
+                  : `No issues reported for ${filterLabel}. Try another filter or report something new.`}
             </p>
-            {filter !== "ALL" && (
+            {(filter !== "ALL" ||
+              statusFilter !== "ALL" ||
+              query.trim() !== "") && (
               <button
                 type="button"
-                onClick={() => setFilter("ALL")}
+                onClick={() => {
+                  setFilter("ALL");
+                  setStatusFilter("ALL");
+                  setQuery("");
+                }}
                 className="mt-4 min-h-[44px] rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:bg-chip"
               >
                 View all issues
