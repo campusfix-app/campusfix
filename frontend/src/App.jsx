@@ -44,8 +44,14 @@ function AnimatedRoutes() {
             }
           />{" "}
           <Route path="/issues/:id" element={<IssueDetailPage />} />
-          <Route path="/staff/login" element={<StaffLoginPage />} />
-          <Route path="/staff" element={<StaffDashboardPage />} />
+          <Route
+            path="/staff"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <StaffDashboardPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>

@@ -8,6 +8,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import OverdueBadge from "./OverdueBadge";
 import SeverityPill from "./SeverityPill";
 import StatusBadge from "./StatusBadge";
@@ -23,6 +24,8 @@ const ICONS = {
 
 function IssueCard({ issue, onConfirm }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const Icon = ICONS[issue.issueType] ?? Wrench;
   const isResolved = issue.status === "RESOLVED";
   const showOverdue = issue.escalated && !isResolved;
@@ -34,6 +37,10 @@ function IssueCard({ issue, onConfirm }) {
       : "Me too";
 
   function openDetails() {
+    if (isAdmin) {
+      navigate("/staff", { state: { selectedId: issue.id } });
+      return;
+    }
     navigate(`/issues/${issue.id}`);
   }
 

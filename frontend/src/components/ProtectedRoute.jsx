@@ -1,19 +1,16 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function ProtectedRoute({ children }) {
-  const { isLoggedIn, loading } = useAuth();
-  const location = useLocation();
+export default function ProtectedRoute({ children, allowedRoles }) {
+  const { user, loading } = useAuth();
 
-  if (loading) {
-    return <div role="status" aria-label="Checking login status" />;
-  }
+  if (loading) return <p>Loading...</p>;
 
-  if (!isLoggedIn) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!user) return <Navigate to="/login" replace />;
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/" replace />;
   }
 
   return children;
 }
-
-export default ProtectedRoute;
