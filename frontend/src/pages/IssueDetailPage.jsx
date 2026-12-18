@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Info, Plus } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { confirmIssue, getIssueById } from "../api/issuesApi";
+import IssuePhoto from "../components/IssuePhoto";
 import OverdueBadge from "../components/OverdueBadge";
 import SeverityPill from "../components/SeverityPill";
 import StatusBadge from "../components/StatusBadge";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function IssueDetailPage() {
@@ -21,6 +21,7 @@ function IssueDetailPage() {
   const notFound = !loading && loadedIssue.notFound;
   const navigate = useNavigate();
   const { isLoggedIn, loading: authLoading } = useAuth();
+
   useEffect(() => {
     let cancelled = false;
 
@@ -51,12 +52,22 @@ function IssueDetailPage() {
     }
     try {
       setError("");
-      const result = await confirmIssue(id);
-      setLoadedIssue({ id, issue: result.issue, notFound: false });
-    } catch {
-      setError(
-        "Couldn't add your report. Check your connection and try again.",
-      );
+      const updated = await confirmIssue(id);
+      setLoadedIssue({
+        id,
+        issue: { ...issue, ...updated, hasReported: true },
+        notFound: false,
+      });
+    } catch (err) {
+      if (err.status === 409) {
+        setLoadedIssue({
+          id,
+          issue: { ...issue, hasReported: true },
+          notFound: false,
+        });
+        return;
+      }
+      setError(err.message || "Couldn't add your report. Try again.");
     }
   }
 
@@ -97,6 +108,7 @@ function IssueDetailPage() {
   }
 
   const isResolved = issue.status === "RESOLVED";
+
   const disabled = issue.hasReported || isResolved;
   const buttonLabel = isResolved
     ? "Resolved"
@@ -124,6 +136,15 @@ function IssueDetailPage() {
         <h1 className="mt-2 text-2xl font-bold leading-tight text-ink">
           {issue.title ?? issue.description}
         </h1>
+
+        {issue.photoUrl && (
+          <div className="mt-4">
+            <IssuePhoto
+              src={issue.photoUrl}
+              alt={`Photo of ${issue.title ?? "issue"}`}
+            />
+          </div>
+        )}
 
         {issue.title && (
           <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed text-ink/80">
