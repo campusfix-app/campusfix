@@ -80,3 +80,12 @@ export async function createIssue(payload) {
     }),
   });
 }
+// Search for issues by query, status, and/or building ID.
+export async function searchIssues({ q, status, buildingId } = {}) {
+  const params = new URLSearchParams();
+  if (q?.trim()) params.set("q", q.trim());
+  if (status) params.set("status", status);
+  if (buildingId) params.set("buildingId", buildingId);
+  const qs = params.toString();
+  return apiRequest(`/issue/search/issues${qs ? `?${qs}` : ""}`);
+}
