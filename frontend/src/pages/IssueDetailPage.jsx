@@ -124,7 +124,7 @@ function IssueDetailPage() {
       : "Me too";
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <Link
           to="/"
