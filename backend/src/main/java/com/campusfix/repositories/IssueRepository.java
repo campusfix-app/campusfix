@@ -73,4 +73,11 @@ public interface IssueRepository extends JpaRepository<Issue,Long> {
             @Param("status") IssueStatus status,
             @Param("q") String q
     );
+    @Query("""
+    SELECT i
+    FROM Issue i
+    WHERE i.reporter.id = :reporterId
+    ORDER BY i.audit.createdAt DESC
+""")
+    List<Issue> findReportedIssuesByReporterId(@Param("reporterId") Long reporterId);
 }

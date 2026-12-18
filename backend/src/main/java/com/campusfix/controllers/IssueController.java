@@ -2,7 +2,9 @@ package com.campusfix.controllers;
 
 import com.campusfix.dto.request.CreateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
+import com.campusfix.entities.dmo.Issue;
 import com.campusfix.entities.enums.IssueStatus;
+import com.campusfix.repositories.IssueVoteRepository;
 import com.campusfix.security.userDetail.ReporterUserDetails;
 import com.campusfix.services.IssueService;
 import org.springframework.http.HttpStatus;
@@ -16,10 +18,12 @@ import java.util.List;
 @RequestMapping("/issue")
 public class IssueController {
     private final IssueService issueService;
+    private final IssueVoteRepository issueVoteRepository;
 
 
-    public IssueController(IssueService issueService) {
+    public IssueController(IssueService issueService, IssueVoteRepository issueVoteRepository) {
         this.issueService = issueService;
+        this.issueVoteRepository = issueVoteRepository;
     }
 
     // save issues
@@ -47,12 +51,17 @@ public class IssueController {
     }
 
     @GetMapping("/search/issues")
-    public ResponseEntity<List<IssueResponse>> searchIssues(@RequestParam(required = false) Long buildingId,
-                                                      @RequestParam(required = false) IssueStatus status,
-                                                      @RequestParam(required = false) String q){
-        List<IssueResponse> issues = issueService.searchIssues(buildingId,status,q);
+    public ResponseEntity<List<IssueResponse>> searchIssues(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) IssueStatus status,
+            @RequestParam(required = false) String q,
+            @AuthenticationPrincipal ReporterUserDetails reporter) {   // 👈 new
+        Long reporterId = reporter != null ? reporter.getId() : null;  // 👈 new
+        List<IssueResponse> issues =
+                issueService.searchIssues(buildingId, status, q, reporterId); // 👈 new arg
         return ResponseEntity.ok().body(issues);
     }
+
     @PostMapping("/{id}/metoo")
     public ResponseEntity<IssueResponse> meToo(@PathVariable Long id,
                                                @AuthenticationPrincipal ReporterUserDetails reporter) {
@@ -61,6 +70,21 @@ public class IssueController {
         }
         IssueResponse response = issueService.meToo(id,reporter.getId());
         return ResponseEntity.ok().body(response);
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<List<IssueResponse>> getMyReports(@AuthenticationPrincipal ReporterUserDetails reporter) {
+        if (reporter.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(issueService.getMyReportedIssues(reporter.getUser().getId()));
+    }
+    @GetMapping("/voted")
+    public ResponseEntity<List<IssueResponse>> getMeTooIssues(@AuthenticationPrincipal ReporterUserDetails reporter) {
+        if (reporter.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(issueService.getMyVotedIssues(reporter.getUser().getId()));
     }
 
 

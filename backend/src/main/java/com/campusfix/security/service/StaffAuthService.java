@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -47,8 +48,12 @@ public class StaffAuthService {
         this.staffAuthenticationProvider = staffAuthenticationProvider;
     }
     public StaffResponseDTO register(StaffRegisterRequestDTO request) {
-        String cleanEmail = request.email().trim().toLowerCase();
-        if (staffUserRepository.existsByEmailIgnoreCase(cleanEmail)) {
+        String rawEmail = request.email();
+        if (rawEmail == null || rawEmail.isBlank()) {
+            throw new BadCredentialsException("Email is required");
+        }
+        String email = rawEmail.trim().toLowerCase();
+        if (staffUserRepository.existsByEmailIgnoreCase(email)) {
             throw new UsernameAlreadyExists("Email already registered");
         }
         StaffUser user = new StaffUser();
@@ -59,7 +64,7 @@ public class StaffAuthService {
                         ? request.lastName().trim()
                         : null
         );
-        user.setEmail(cleanEmail);
+        user.setEmail(email);
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setPhoneNumber(
                 request.phoneNumber() != null && !request.phoneNumber().isBlank()

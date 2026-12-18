@@ -89,7 +89,7 @@ public class IssueService {
                 .orElseThrow(() -> new IssueNotFoundException(id));
         return toResponseWithReported(issue,reporterId);
     }
-    public List<IssueResponse> searchIssues(Long buildingId,IssueStatus status,String q) {
+    public List<IssueResponse> searchIssues(Long buildingId,IssueStatus status,String q,Long reporterId) {
         String normalizedQ = q == null || q.isBlank() ? null : q.trim();
         return issueRepository.searchIssues(buildingId,status,normalizedQ)
                 .stream()
@@ -165,6 +165,19 @@ public class IssueService {
 
         Issue saved = issueRepository.save(issue);
         return toResponseWithReported(saved, adminStaffId);
+    }
+
+    public List<IssueResponse> getMyReportedIssues(Long reporterId) {
+        return issueRepository.findReportedIssuesByReporterId(reporterId)
+                .stream()
+                .map(issue -> IssueMapper.INSTANCE.toResponse(issue,true))
+                .toList();
+    }
+    public List<IssueResponse> getMyVotedIssues(Long reporterId) {
+        return issueVoteRepository.findVotedIssuesByReporterId(reporterId)
+                .stream()
+                .map(issue -> IssueMapper.INSTANCE.toResponse(issue, true))
+                .toList();
     }
 
     // helper method
