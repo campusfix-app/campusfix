@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardCheck, Clock3, Layers, X } from "lucide-react";
-import { confirmIssue, getIssues } from "../api/issuesApi";
+import { ClipboardCheck, Clock3, Layers, X, Search } from "lucide-react";
+import { confirmIssue, getIssues, searchIssues } from "../api/issuesApi";
 import IssueCard from "../components/IssueCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -64,6 +64,8 @@ function FeedPage() {
   const [reloadKey, setReloadKey] = useState(0); // changing it reloads the list
   const [filter, setFilter] = useState("ALL");
   const [toast, setToast] = useState(null); // { type: "success" | "error", message }
+  const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
 
   // Load the issues (runs again when "Try again" changes reloadKey)
   useEffect(() => {
@@ -91,6 +93,11 @@ function FeedPage() {
     const id = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(id);
   }, [toast]);
+  // Debounce the search query to avoid excessive filtering while typing
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(id);
+  }, [query]);
 
   function retry() {
     setLoading(true);
@@ -99,15 +106,22 @@ function FeedPage() {
   }
 
   const visibleIssues = useMemo(() => {
-    const filtered =
-      filter === "ALL"
-        ? issues
-        : issues.filter((issue) => issue.areaType === filter);
-    // "Most recent first"
+    const q = query.trim().toLowerCase();
+
+    const filtered = issues.filter((issue) => {
+      const matchesArea = filter === "ALL" || issue.areaType === filter;
+      const matchesQuery =
+        !q ||
+        [issue.title, issue.description, issue.room, issue.buildingName]
+          .filter(Boolean)
+          .some((field) => field.toLowerCase().includes(q));
+      return matchesArea && matchesQuery;
+    });
+
     return [...filtered].sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
     );
-  }, [issues, filter]);
+  }, [issues, filter, query]);
 
   // TODO: replace with GET /api/stats (these only count the loaded issues)
   const openCount = issues.filter(
@@ -188,7 +202,21 @@ function FeedPage() {
           </>
         )}
       </section>
-
+      <div className="relative">
+        <Search
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search issues, rooms, buildings"
+          aria-label="Search issues"
+          className="min-h-[48px] w-full rounded-full border border-line bg-surface pl-11 pr-4 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-ink/30"
+        />
+      </div>
       <div
         role="group"
         aria-label="Filter by area"
