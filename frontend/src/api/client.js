@@ -51,10 +51,23 @@ export async function apiRequest(path, options = {}) {
         ? data.message || data.error
         : data;
 
+    const rawFieldErrors =
+      typeof data === "object" && data !== null
+        ? data.fieldErrors ?? data.errors
+        : null;
+
     const error = new Error(
       message || `Request failed with status ${response.status}`,
     );
     error.status = response.status;
+    error.data = data;
+    if (
+      rawFieldErrors &&
+      typeof rawFieldErrors === "object" &&
+      !Array.isArray(rawFieldErrors)
+    ) {
+      error.fieldErrors = rawFieldErrors;
+    }
     throw error;
   }
 
