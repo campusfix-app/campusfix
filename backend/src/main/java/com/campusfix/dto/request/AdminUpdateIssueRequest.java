@@ -12,6 +12,7 @@ public record AdminUpdateIssueRequest(
                 message = "Status must be one of: PENDING, IN_PROGRESS, RESOLVED"
         )
         IssueStatus status,
+        @Size(max = 2000, message = "Status note must not exceed 2000 characters")
         String statusNote,
         @EnumSubset(
                 anyOf = {"LOW", "MEDIUM", "HIGH"},
@@ -21,10 +22,11 @@ public record AdminUpdateIssueRequest(
         Boolean validated,
         Boolean escalated,
         Instant slaDueAt,
-        @Size(max = 255, message = "Title must not exceed 255 characters")
+        @Size(min = 3, max = 255, message = "Title must be between 3 and 255 characters")
         String title,
+        @Size(min = 5, max = 5000, message = "Description must be between 5 and 5000 characters")
         String description,
-        @Size(max = 80, message = "Room must not exceed 80 characters")
+        @Size(min = 1, max = 80, message = "Room must be between 1 and 80 characters")
         String room
 ) {
 }

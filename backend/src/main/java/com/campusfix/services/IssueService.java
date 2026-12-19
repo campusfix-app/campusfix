@@ -28,7 +28,7 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class IssueService {
 
-    private static final List<IssueStatus> TERMINAL_STATUSES = List.of(IssueStatus.RESOLVED,IssueStatus.REJECTED);
+    private static final List<IssueStatus> TERMINAL_STATUSES = List.of(IssueStatus.RESOLVED);
     private final IssueRepository issueRepository;
     private final BuildingRepository buildingRepository;
     private final ReporterUserRepository reporterUserRepository;
@@ -124,7 +124,7 @@ public class IssueService {
 
         if (request.status() != null) {
             issue.setStatus(request.status());
-            // If moved out of terminal status (e.g., REJECTED/RESOLVED -> IN_PROGRESS), clear escalated if desired
+            // If moved out of terminal status (e.g., RESOLVED -> IN_PROGRESS), keep escalated flag if requested
             if (!TERMINAL_STATUSES.contains(request.status()) && Boolean.TRUE.equals(request.escalated())) {
                 issue.setEscalated(true);
             }

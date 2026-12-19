@@ -16,6 +16,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -71,6 +72,14 @@ public class GlobalExceptionsHandler {
         });
         return buildValidationErrorResponse("Validation failed", fieldErrors);
     }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        String param = e.getName() != null ? e.getName() : "parameter";
+        fieldErrors.put(param, "Invalid value '" + e.getValue() + "'");
+        return buildValidationErrorResponse("Invalid request parameter", fieldErrors);
+    }
+
     @ExceptionHandler(ReporterNotFoundException.class)
     public ResponseEntity<Map<String,Object>> handleReporterNotFound(ReporterNotFoundException e) {
         return buildErrorResponse(HttpStatus.FORBIDDEN,e.getMessage());
