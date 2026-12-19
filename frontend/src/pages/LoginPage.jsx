@@ -28,10 +28,18 @@ function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login({
+      const result = await login({
         userName: userName.trim(),
         password,
       });
+
+      const loggedUser = result?.user;
+      const isStaff =
+        loggedUser?.role === "ADMIN" || loggedUser?.role === "STAFF";
+      if (!isStaff && loggedUser?.mustChangePassword) {
+        navigate("/change-password", { replace: true });
+        return;
+      }
 
       navigate(routeLocation.state?.from?.pathname ?? "/");
     } catch (error) {

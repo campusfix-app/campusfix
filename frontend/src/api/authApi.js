@@ -9,6 +9,7 @@ function toUser(dto, fallbackRole = "STUDENT") {
     lastName: dto.lastName ?? "",
     userName: dto.username ?? dto.email,
     role: dto.role ?? fallbackRole,
+    mustChangePassword: Boolean(dto.mustChangePassword),
   };
 }
 
@@ -113,21 +114,9 @@ export async function changePassword({ currentPassword, newPassword, role }) {
   });
 }
 
-export async function forgotPassword({ identifier }) {
-  const isStaffEmail = identifier.includes("@");
-  const path = isStaffEmail
-    ? "/staff/auth/forgot-password"
-    : "/auth/forgot-password";
-  return apiRequest(path, {
+export async function resetStudentPassword({ username }) {
+  return apiRequest("/admin/user/reset-password", {
     method: "POST",
-    body: JSON.stringify({ identifier }),
-  });
-}
-
-export async function resetPassword({ token, newPassword, isStaff = false }) {
-  const path = isStaff ? "/staff/auth/reset-password" : "/auth/reset-password";
-  return apiRequest(path, {
-    method: "POST",
-    body: JSON.stringify({ token, newPassword }),
+    body: JSON.stringify({ username }),
   });
 }

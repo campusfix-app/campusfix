@@ -84,8 +84,8 @@ public class SecurityConfig {
                 .addFilterBefore(activeAccountEnforcementFilter, AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/auth/register", "/auth/login", "/auth/logout", "/auth/forgot-password", "/auth/reset-password").permitAll()
-                        .requestMatchers("/staff/auth/login", "/staff/auth/logout", "/staff/auth/forgot-password", "/staff/auth/reset-password").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login", "/auth/logout").permitAll()
+                        .requestMatchers("/staff/auth/login", "/staff/auth/logout").permitAll()
                         .requestMatchers("/staff/auth/register").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/issues", "/issues/**", "/issue/all", "/api/issues", "/api/issues/**", "/api/issue/all").permitAll()

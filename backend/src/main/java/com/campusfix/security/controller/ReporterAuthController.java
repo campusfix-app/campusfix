@@ -3,10 +3,8 @@ package com.campusfix.security.controller;
 
 import com.campusfix.security.dto.request.ChangePasswordRequest;
 import com.campusfix.security.dto.request.ChangeUsernameRequest;
-import com.campusfix.security.dto.request.ForgotPasswordRequest;
 import com.campusfix.security.dto.request.ReporterLoginRequestDTO;
 import com.campusfix.security.dto.request.ReporterRegisterRequestDTO;
-import com.campusfix.security.dto.request.ResetPasswordRequest;
 import com.campusfix.security.dto.response.ReporterResponseDTO;
 import com.campusfix.security.service.PasswordManagementService;
 import com.campusfix.security.service.ReporterAuthService;
@@ -18,8 +16,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -86,29 +82,21 @@ public class ReporterAuthController {
     }
 
     @PostMapping("/change-password")
-    public ResponseEntity<Map<String, String>> changePassword(
+    public ResponseEntity<Void> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
             @AuthenticationPrincipal ReporterUserDetails userDetails,
-            HttpServletRequest httpRequest
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
     ) {
         if (userDetails == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        passwordManagementService.changeReporterPassword(userDetails.getId(), request, httpRequest);
-        return ResponseEntity.ok(Map.of("message", "Password changed successfully. Please log in again."));
-    }
-
-    @PostMapping("/forgot-password")
-    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        passwordManagementService.requestReporterPasswordReset(request);
-        return ResponseEntity.accepted().body(Map.of(
-                "message", "If an account matches that identifier, password reset instructions have been sent."
-        ));
-    }
-
-    @PostMapping("/reset-password")
-    public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        passwordManagementService.resetReporterPassword(request);
-        return ResponseEntity.ok(Map.of("message", "Password has been reset successfully."));
+        passwordManagementService.changeReporterPassword(
+                userDetails.getId(),
+                request,
+                httpRequest,
+                httpResponse
+        );
+        return ResponseEntity.noContent().build();
     }
 }
