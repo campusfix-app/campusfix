@@ -80,6 +80,21 @@ public class GlobalExceptionsHandler {
         return buildValidationErrorResponse("Invalid request parameter", fieldErrors);
     }
 
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidPassword(InvalidPasswordException e) {
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidResetTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidResetToken(InvalidResetTokenException e) {
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(AccountDisabledException.class)
+    public ResponseEntity<Map<String, Object>> handleAccountDisabled(AccountDisabledException e) {
+        return buildErrorResponse(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
     @ExceptionHandler(ReporterNotFoundException.class)
     public ResponseEntity<Map<String,Object>> handleReporterNotFound(ReporterNotFoundException e) {
         return buildErrorResponse(HttpStatus.FORBIDDEN,e.getMessage());

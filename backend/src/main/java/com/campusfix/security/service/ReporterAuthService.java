@@ -16,6 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -26,14 +27,16 @@ public class ReporterAuthService {
     private final ReporterUserRepository reporterUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationProvider reporterAuthenticationProvider;
+    private final SessionRegistry sessionRegistry;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public ReporterAuthService(ReporterUserRepository reporterUserRepository, PasswordEncoder passwordEncoder,
-                               AuthenticationProvider reporterAuthenticationProvider   ) {
+                               AuthenticationProvider reporterAuthenticationProvider,
+                               SessionRegistry sessionRegistry) {
         this.reporterUserRepository = reporterUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.reporterAuthenticationProvider = reporterAuthenticationProvider;
-
+        this.sessionRegistry = sessionRegistry;
     }
     public ReporterResponseDTO register(ReporterRegisterRequestDTO request) {
         String cleanUsername = request.username().trim().toLowerCase();
@@ -61,6 +64,10 @@ public class ReporterAuthService {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context,httpServletRequest,httpServletResponse);
+        HttpSession session = httpServletRequest.getSession(false);
+        if (session != null) {
+            sessionRegistry.registerNewSession(session.getId(), authentication.getPrincipal());
+        }
 
         ReporterUserDetails reporterUserDetails = (ReporterUserDetails) authentication.getPrincipal();
 

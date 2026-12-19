@@ -18,6 +18,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -36,16 +37,19 @@ public class StaffAuthService {
     private final StaffUserRepository staffUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationProvider staffAuthenticationProvider;
+    private final SessionRegistry sessionRegistry;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public StaffAuthService(
             StaffUserRepository staffUserRepository,
             PasswordEncoder passwordEncoder,
-            @Qualifier("staffAuthenticationProvider") AuthenticationProvider staffAuthenticationProvider
+            @Qualifier("staffAuthenticationProvider") AuthenticationProvider staffAuthenticationProvider,
+            SessionRegistry sessionRegistry
     ) {
         this.staffUserRepository = staffUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.staffAuthenticationProvider = staffAuthenticationProvider;
+        this.sessionRegistry = sessionRegistry;
     }
     public StaffResponseDTO register(StaffRegisterRequestDTO request) {
         String rawEmail = request.email();
@@ -111,6 +115,10 @@ public class StaffAuthService {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context,httpRequest,httpResponse);
+        HttpSession session = httpRequest.getSession(false);
+        if (session != null) {
+            sessionRegistry.registerNewSession(session.getId(), authentication.getPrincipal());
+        }
 
         StaffUserDetails staffUser = (StaffUserDetails) authentication.getPrincipal();
         return toResponse(staffUser.getUser());
