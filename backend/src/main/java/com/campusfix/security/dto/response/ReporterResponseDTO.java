@@ -5,5 +5,6 @@ public record ReporterResponseDTO(
         String username,
         String firstName,
         String lastName,
-        Boolean isActive) {
+        Boolean isActive,
+        Boolean mustChangePassword) {
 }

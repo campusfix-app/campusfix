@@ -1,70 +1,85 @@
 package com.campusfix.security.service;
 
-import com.campusfix.entities.dmo.PasswordResetToken;
 import com.campusfix.entities.dmo.ReporterUser;
 import com.campusfix.entities.dmo.StaffUser;
 import com.campusfix.entities.enums.AccountType;
 import com.campusfix.exceptions.AccountDisabledException;
 import com.campusfix.exceptions.InvalidPasswordException;
-import com.campusfix.exceptions.InvalidResetTokenException;
+import com.campusfix.exceptions.StudentNotFoundException;
 import com.campusfix.security.dto.request.ChangePasswordRequest;
-import com.campusfix.security.dto.request.ForgotPasswordRequest;
-import com.campusfix.security.dto.request.ResetPasswordRequest;
-import com.campusfix.security.repository.PasswordResetTokenRepository;
+import com.campusfix.security.dto.response.AdminResetStudentPasswordResponse;
 import com.campusfix.security.repository.ReporterUserRepository;
 import com.campusfix.security.repository.StaffUserRepository;
+import com.campusfix.security.userDetail.ReporterUserDetails;
+import com.campusfix.security.userDetail.StaffUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Locale;
 
 @Service
 public class PasswordManagementService {
 
+    private static final Logger log = LoggerFactory.getLogger(PasswordManagementService.class);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final int TOKEN_BYTE_LENGTH = 32;
+    private static final String TEMP_PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final int TEMP_PASSWORD_LENGTH = 12;
 
     private final ReporterUserRepository reporterUserRepository;
     private final StaffUserRepository staffUserRepository;
-    private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
-    private final ResetTokenSender resetTokenSender;
     private final SessionRevocationService sessionRevocationService;
-    private final long resetTokenTtlMinutes;
+    private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public PasswordManagementService(
             ReporterUserRepository reporterUserRepository,
             StaffUserRepository staffUserRepository,
-            PasswordResetTokenRepository tokenRepository,
             PasswordEncoder passwordEncoder,
-            ResetTokenSender resetTokenSender,
-            SessionRevocationService sessionRevocationService,
-            @Value("${app.security.reset-token-ttl-minutes:20}") long resetTokenTtlMinutes
+            SessionRevocationService sessionRevocationService
     ) {
         this.reporterUserRepository = reporterUserRepository;
         this.staffUserRepository = staffUserRepository;
-        this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
-        this.resetTokenSender = resetTokenSender;
         this.sessionRevocationService = sessionRevocationService;
-        this.resetTokenTtlMinutes = resetTokenTtlMinutes;
     }
 
     @Transactional
-    public void changeReporterPassword(Long reporterId, ChangePasswordRequest request, HttpServletRequest httpRequest) {
+    public AdminResetStudentPasswordResponse resetStudentPasswordByAdmin(String rawUsername, String staffActor) {
+        String cleanUsername = rawUsername == null ? "" : rawUsername.trim().toLowerCase(Locale.ROOT);
+        ReporterUser student = reporterUserRepository.findByUsername(cleanUsername)
+                .orElseThrow(() -> new StudentNotFoundException("Student not found"));
+
+        String temporaryPassword = generateTemporaryPassword();
+        student.setPassword(passwordEncoder.encode(temporaryPassword));
+        student.setMustChangePassword(Boolean.TRUE);
+        reporterUserRepository.save(student);
+
+        sessionRevocationService.revokeSessionsForAccount(AccountType.REPORTER, student.getId());
+        log.info("AUDIT password_reset: staff={} student={} at={}", staffActor, student.getUsername(), Instant.now());
+
+        return new AdminResetStudentPasswordResponse(student.getUsername(), temporaryPassword);
+    }
+
+    @Transactional
+    public void changeReporterPassword(
+            Long reporterId,
+            ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
         ReporterUser user = reporterUserRepository.findById(reporterId)
                 .orElseThrow(() -> new AccountDisabledException("Account not found"));
         ensureActive(user.getIsActive());
@@ -75,13 +90,19 @@ public class PasswordManagementService {
                 user.getPassword()
         );
         user.setPassword(encoded);
-        reporterUserRepository.save(user);
+        user.setMustChangePassword(Boolean.FALSE);
+        ReporterUser saved = reporterUserRepository.save(user);
 
-        revokeAccountAccess(AccountType.REPORTER, user.getId(), httpRequest);
+        refreshReporterSecurityContext(saved, httpRequest, httpResponse);
     }
 
     @Transactional
-    public void changeStaffPassword(Long staffId, ChangePasswordRequest request, HttpServletRequest httpRequest) {
+    public void changeStaffPassword(
+            Long staffId,
+            ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
         StaffUser user = staffUserRepository.findById(staffId)
                 .orElseThrow(() -> new AccountDisabledException("Account not found"));
         ensureActive(user.getIsActive());
@@ -92,59 +113,9 @@ public class PasswordManagementService {
                 user.getPassword()
         );
         user.setPassword(encoded);
-        staffUserRepository.save(user);
+        StaffUser saved = staffUserRepository.save(user);
 
-        revokeAccountAccess(AccountType.STAFF, user.getId(), httpRequest);
-    }
-
-    @Transactional
-    public void requestReporterPasswordReset(ForgotPasswordRequest request) {
-        String cleanUsername = request.identifier().trim().toLowerCase(Locale.ROOT);
-        reporterUserRepository.findByUsername(cleanUsername)
-                .filter(user -> Boolean.TRUE.equals(user.getIsActive()))
-                .ifPresent(user -> issueResetToken(AccountType.REPORTER, user.getId(), user.getUsername()));
-    }
-
-    @Transactional
-    public void requestStaffPasswordReset(ForgotPasswordRequest request) {
-        String cleanEmail = request.identifier().trim().toLowerCase(Locale.ROOT);
-        staffUserRepository.findByEmailIgnoreCase(cleanEmail)
-                .filter(user -> Boolean.TRUE.equals(user.getIsActive()))
-                .ifPresent(user -> issueResetToken(AccountType.STAFF, user.getId(), user.getEmail()));
-    }
-
-    @Transactional
-    public void resetReporterPassword(ResetPasswordRequest request) {
-        PasswordResetToken resetToken = validateResetToken(request.token(), AccountType.REPORTER);
-        ReporterUser user = reporterUserRepository.findById(resetToken.getAccountId())
-                .orElseThrow(() -> new AccountDisabledException("Account is disabled"));
-        ensureActive(user.getIsActive());
-
-        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
-            throw new InvalidPasswordException("New password must be different from current password");
-        }
-
-        user.setPassword(passwordEncoder.encode(request.newPassword()));
-        reporterUserRepository.save(user);
-
-        markTokenUsedAndRevokeSessions(resetToken, AccountType.REPORTER, user.getId());
-    }
-
-    @Transactional
-    public void resetStaffPassword(ResetPasswordRequest request) {
-        PasswordResetToken resetToken = validateResetToken(request.token(), AccountType.STAFF);
-        StaffUser user = staffUserRepository.findById(resetToken.getAccountId())
-                .orElseThrow(() -> new AccountDisabledException("Account is disabled"));
-        ensureActive(user.getIsActive());
-
-        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
-            throw new InvalidPasswordException("New password must be different from current password");
-        }
-
-        user.setPassword(passwordEncoder.encode(request.newPassword()));
-        staffUserRepository.save(user);
-
-        markTokenUsedAndRevokeSessions(resetToken, AccountType.STAFF, user.getId());
+        refreshStaffSecurityContext(saved, httpRequest, httpResponse);
     }
 
     private void ensureActive(Boolean isActive) {
@@ -163,70 +134,54 @@ public class PasswordManagementService {
         return passwordEncoder.encode(newPassword);
     }
 
-    private void revokeAccountAccess(AccountType accountType, Long accountId, HttpServletRequest httpRequest) {
-        tokenRepository.invalidateUnusedTokensForAccount(accountType, accountId, Instant.now());
-        sessionRevocationService.revokeSessionsForAccount(accountType, accountId);
-
-        SecurityContextHolder.clearContext();
-        if (httpRequest != null) {
-            HttpSession session = httpRequest.getSession(false);
-            if (session != null) {
-                session.invalidate();
-            }
+    private void refreshReporterSecurityContext(
+            ReporterUser saved,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (currentAuth == null || httpRequest == null || httpResponse == null) {
+            return;
         }
+        ReporterUserDetails updatedDetails = new ReporterUserDetails(saved);
+        UsernamePasswordAuthenticationToken refreshedAuth = new UsernamePasswordAuthenticationToken(
+                updatedDetails,
+                currentAuth.getCredentials(),
+                updatedDetails.getAuthorities()
+        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(refreshedAuth);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, httpRequest, httpResponse);
     }
 
-    private void issueResetToken(AccountType accountType, Long accountId, String recipient) {
-        Instant now = Instant.now();
-        tokenRepository.invalidateUnusedTokensForAccount(accountType, accountId, now);
-
-        String rawToken = generateRawToken();
-        Instant expiresAt = now.plus(Duration.ofMinutes(resetTokenTtlMinutes));
-
-        PasswordResetToken entity = new PasswordResetToken();
-        entity.setAccountType(accountType);
-        entity.setAccountId(accountId);
-        entity.setTokenHash(sha256Hex(rawToken));
-        entity.setExpiresAt(expiresAt);
-        tokenRepository.save(entity);
-
-        resetTokenSender.sendResetToken(recipient, accountType, rawToken, expiresAt);
-    }
-
-    private PasswordResetToken validateResetToken(String rawToken, AccountType expectedType) {
-        String hash = sha256Hex(rawToken.trim());
-        PasswordResetToken token = tokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new InvalidResetTokenException("Invalid or expired password reset token"));
-
-        if (token.getAccountType() != expectedType
-                || token.getUsedAt() != null
-                || !token.getExpiresAt().isAfter(Instant.now())) {
-            throw new InvalidResetTokenException("Invalid or expired password reset token");
+    private void refreshStaffSecurityContext(
+            StaffUser saved,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (currentAuth == null || httpRequest == null || httpResponse == null) {
+            return;
         }
-        return token;
+        StaffUserDetails updatedDetails = new StaffUserDetails(saved);
+        UsernamePasswordAuthenticationToken refreshedAuth = new UsernamePasswordAuthenticationToken(
+                updatedDetails,
+                currentAuth.getCredentials(),
+                updatedDetails.getAuthorities()
+        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(refreshedAuth);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, httpRequest, httpResponse);
     }
 
-    private void markTokenUsedAndRevokeSessions(PasswordResetToken token, AccountType accountType, Long accountId) {
-        Instant now = Instant.now();
-        token.setUsedAt(now);
-        tokenRepository.save(token);
-        tokenRepository.invalidateUnusedTokensForAccount(accountType, accountId, now);
-        sessionRevocationService.revokeSessionsForAccount(accountType, accountId);
-    }
-
-    private static String generateRawToken() {
-        byte[] bytes = new byte[TOKEN_BYTE_LENGTH];
-        SECURE_RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private static String sha256Hex(String value) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hashed = digest.digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hashed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 algorithm unavailable", e);
+    private static String generateTemporaryPassword() {
+        StringBuilder sb = new StringBuilder(TEMP_PASSWORD_LENGTH);
+        for (int i = 0; i < TEMP_PASSWORD_LENGTH; i++) {
+            int idx = SECURE_RANDOM.nextInt(TEMP_PASSWORD_ALPHABET.length());
+            sb.append(TEMP_PASSWORD_ALPHABET.charAt(idx));
         }
+        return sb.toString();
     }
 }
