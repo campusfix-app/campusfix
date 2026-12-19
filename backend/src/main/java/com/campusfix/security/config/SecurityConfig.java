@@ -1,8 +1,8 @@
 package com.campusfix.security.config;
 
+import com.campusfix.security.filter.ActiveAccountEnforcementFilter;
 import com.campusfix.security.service.ReporterUserDetailsService;
 import com.campusfix.security.service.StaffUserDetailsService;
-import org.mapstruct.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,10 +11,13 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.crypto.password4j.BcryptPassword4jPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -54,19 +57,35 @@ public class SecurityConfig {
     }
 
     @Bean
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    DaoAuthenticationProvider reporterAuthenticationProvider,
-                                                   DaoAuthenticationProvider staffAuthenticationProvider) {
+                                                   DaoAuthenticationProvider staffAuthenticationProvider,
+                                                   SessionRegistry sessionRegistry,
+                                                   ActiveAccountEnforcementFilter activeAccountEnforcementFilter) {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(c -> c.disable())
                 .authenticationProvider(reporterAuthenticationProvider)
                 .authenticationProvider(staffAuthenticationProvider)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .maximumSessions(-1)
+                        .sessionRegistry(sessionRegistry))
+                .addFilterBefore(activeAccountEnforcementFilter, AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/auth/register", "/auth/login", "/auth/logout").permitAll()
-                        .requestMatchers("/staff/auth/login", "/staff/auth/logout").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login", "/auth/logout", "/auth/forgot-password", "/auth/reset-password").permitAll()
+                        .requestMatchers("/staff/auth/login", "/staff/auth/logout", "/staff/auth/forgot-password", "/staff/auth/reset-password").permitAll()
                         .requestMatchers("/staff/auth/register").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/issues", "/issues/**", "/issue/all", "/api/issues", "/api/issues/**", "/api/issue/all").permitAll()
