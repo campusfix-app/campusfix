@@ -2,6 +2,7 @@ package com.campusfix.security.controller;
 
 
 import com.campusfix.security.dto.request.ChangePasswordRequest;
+import com.campusfix.security.dto.request.ChangeUsernameRequest;
 import com.campusfix.security.dto.request.ForgotPasswordRequest;
 import com.campusfix.security.dto.request.ReporterLoginRequestDTO;
 import com.campusfix.security.dto.request.ReporterRegisterRequestDTO;
@@ -63,6 +64,25 @@ public class ReporterAuthController {
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         authService.logout(request);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/change-username")
+    public ResponseEntity<ReporterResponseDTO> changeUsername(
+            @Valid @RequestBody ChangeUsernameRequest request,
+            @AuthenticationPrincipal ReporterUserDetails userDetails,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        ReporterResponseDTO updated = authService.changeUsername(
+                userDetails.getId(),
+                request,
+                httpRequest,
+                httpResponse
+        );
+        return ResponseEntity.ok(updated);
     }
 
     @PostMapping("/change-password")
