@@ -1,8 +1,43 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../api/authApi";
 import { motion } from "framer-motion";
+
+function normalizeUsername(value) {
+  return value.trim().replace(/^@/, "").trim();
+}
+
+function getValidationErrors({ firstName, lastName, userName, password, confirmPassword }) {
+  const errors = {};
+  const normalizedFirstName = firstName.trim();
+  const normalizedLastName = lastName.trim();
+
+  if (!normalizedFirstName) errors.firstName = "First name is required.";
+  else if (normalizedFirstName.length < 2 || normalizedFirstName.length > 225) {
+    errors.firstName = "First name must be between 2 and 225 characters.";
+  }
+
+  if (!userName) errors.username = "Username is required.";
+  else if (userName.length < 3 || userName.length > 100) {
+    errors.username = "Username must be between 3 and 100 characters.";
+  } else if (!/^[A-Za-z0-9_]+$/.test(userName)) {
+    errors.username = "Username can only contain letters, numbers, and underscores.";
+  }
+
+  if (password.length < 8 || password.length > 255) {
+    errors.password = password.length < 8
+      ? "Password must be at least 8 characters."
+      : "Password must be no more than 255 characters.";
+  }
+
+  if (normalizedLastName && (normalizedLastName.length < 2 || normalizedLastName.length > 225)) {
+    errors.lastName = "Last name must be between 2 and 225 characters.";
+  }
+
+  if (password !== confirmPassword) errors.confirmPassword = "Passwords don't match.";
+  return errors;
+}
 
 function RegisterPage() {
   const [firstName, setFirstName] = useState("");
@@ -20,24 +55,39 @@ function RegisterPage() {
   const [agreedToRules, setAgreedToRules] = useState(false);
   const [rulesError, setRulesError] = useState("");
   const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [showConnectionToast, setShowConnectionToast] = useState(false);
+  const submissionInProgress = useRef(false);
   const navigate = useNavigate();
 
-  const firstNameInvalid = firstNameTouched && !firstName.trim();
-  const userNameInvalid = userNameTouched && !userName.trim();
-  const passwordTooShort = passwordTouched && password.length < 8;
-  const passwordsDoNotMatch = confirmTouched && confirmPassword !== password;
+  const firstNameError = fieldErrors.firstName || (firstNameTouched && !firstName.trim() ? "First name is required." : "");
+  const lastNameError = fieldErrors.lastName || "";
+  const userNameError = fieldErrors.username || (userNameTouched && !normalizeUsername(userName) ? "Username is required." : "");
+  const passwordError = fieldErrors.password || (passwordTouched && password.length < 8 ? "Password must be at least 8 characters." : "");
+  const passwordsDoNotMatch = Boolean(fieldErrors.confirmPassword || (confirmTouched && confirmPassword !== password));
+  const confirmPasswordError = fieldErrors.confirmPassword || (passwordsDoNotMatch ? "Passwords don't match." : "");
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submissionInProgress.current) return;
 
     setFirstNameTouched(true);
     setUserNameTouched(true);
     setPasswordTouched(true);
     setConfirmTouched(true);
     setShowConnectionToast(false);
+    const normalizedUserName = normalizeUsername(userName);
+    setUserName(normalizedUserName);
 
-    if (!firstName.trim() || !userName.trim() || password.length < 8 || password !== confirmPassword) {
+    const validationErrors = getValidationErrors({
+      firstName,
+      lastName,
+      userName: normalizedUserName,
+      password,
+      confirmPassword,
+    });
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
       setFormError("");
       return;
     }
@@ -49,23 +99,33 @@ function RegisterPage() {
 
     setRulesError("");
     setFormError("");
+    submissionInProgress.current = true;
     setIsLoading(true);
 
     try {
       await registerUser({
         firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        userName: userName.trim(),
+        lastName: lastName.trim() || null,
+        userName: normalizedUserName,
         password,
       });
 
       navigate("/login");
     } catch (error) {
       setShowConnectionToast(false);
+      const backendFieldErrors = error.fieldErrors || {};
+      const usernameConflict = error.status === 409 || /already exists|already taken/i.test(error.message || "");
+      const mappedFieldErrors = { ...backendFieldErrors };
+      if (usernameConflict) mappedFieldErrors.username = "That username is already taken";
+      setFieldErrors(mappedFieldErrors);
+      const hasFieldErrors = Object.keys(mappedFieldErrors).length > 0;
       setFormError(
-        error.message || "Couldn't create your account. Please try again.",
+        usernameConflict || (hasFieldErrors && error.message === "Validation failed")
+          ? ""
+          : error.message || "Couldn't create your account. Please try again.",
       );
     } finally {
+      submissionInProgress.current = false;
       setIsLoading(false);
     }
   }
@@ -103,21 +163,21 @@ function RegisterPage() {
             id="firstName"
             type="text"
             value={firstName}
-            aria-invalid={firstNameInvalid}
-            aria-describedby={firstNameInvalid ? "first-name-error" : undefined}
-            onChange={(e) => setFirstName(e.target.value)}
+            aria-invalid={Boolean(firstNameError)}
+            aria-describedby={firstNameError ? "first-name-error" : undefined}
+            onChange={(e) => { setFirstName(e.target.value); setFieldErrors((current) => ({ ...current, firstName: undefined })); }}
             onBlur={() => setFirstNameTouched(true)}
             className={`${inputClass}${
-              firstNameInvalid ? invalidInputClass : " border-line"
+              firstNameError ? invalidInputClass : " border-line"
             }`}
             placeholder="Enter first name"
           />
-          {firstNameInvalid && (
+          {firstNameError && (
             <p
               id="first-name-error"
               className="text-sm font-medium text-red-600"
             >
-              First name is required.
+              {firstNameError}
             </p>
           )}
         </div>
@@ -130,10 +190,13 @@ function RegisterPage() {
             id="lastName"
             type="text"
             value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            className={`${inputClass} border-line`}
+            aria-invalid={Boolean(lastNameError)}
+            aria-describedby={lastNameError ? "last-name-error" : undefined}
+            onChange={(e) => { setLastName(e.target.value); setFieldErrors((current) => ({ ...current, lastName: undefined })); }}
+            className={`${inputClass}${lastNameError ? invalidInputClass : " border-line"}`}
             placeholder="Enter last name"
           />
+          {lastNameError && <p id="last-name-error" className="text-sm font-medium text-red-600">{lastNameError}</p>}
         </div>
 
         <div className="space-y-2">
@@ -147,20 +210,21 @@ function RegisterPage() {
             autoComplete="username"
             placeholder="Choose a username"
             value={userName}
-            aria-invalid={userNameInvalid}
-            aria-describedby={userNameInvalid ? "username-error" : undefined}
-            onChange={(e) => setUserName(e.target.value)}
-            onBlur={() => setUserNameTouched(true)}
+            aria-invalid={Boolean(userNameError)}
+            aria-describedby={userNameError ? "username-error" : "username-hint"}
+            onChange={(e) => { setUserName(e.target.value); setFieldErrors((current) => ({ ...current, username: undefined })); }}
+            onBlur={() => { setUserNameTouched(true); setUserName(normalizeUsername(userName)); }}
             className={`${inputClass}${
-              userNameInvalid ? invalidInputClass : " border-line"
+              userNameError ? invalidInputClass : " border-line"
             }`}
           />
-          {userNameInvalid && (
+          <p id="username-hint" className="text-xs text-muted">Letters, numbers and underscores only.</p>
+          {userNameError && (
             <p
               id="username-error"
               className="text-sm font-medium text-red-600"
             >
-              Username is required.
+              {userNameError}
             </p>
           )}
         </div>
@@ -179,12 +243,12 @@ function RegisterPage() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               value={password}
-              aria-invalid={passwordTooShort}
-              aria-describedby={passwordTooShort ? "password-error" : undefined}
-              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={Boolean(passwordError)}
+              aria-describedby={passwordError ? "password-error" : undefined}
+              onChange={(event) => { setPassword(event.target.value); setFieldErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined })); }}
               onBlur={() => setPasswordTouched(true)}
               className={`${passwordInputClass}${
-                passwordTooShort ? invalidInputClass : " border-line"
+              passwordError ? invalidInputClass : " border-line"
               }`}
             />
             <button
@@ -201,9 +265,9 @@ function RegisterPage() {
               )}
             </button>
           </div>
-          {passwordTooShort ? (
+          {passwordError ? (
             <p id="password-error" className="text-sm font-medium text-red-600">
-              Password must be at least 8 characters.
+              {passwordError}
             </p>
           ) : (
             <p className="text-xs text-muted">At least 8 characters.</p>
@@ -228,7 +292,7 @@ function RegisterPage() {
               aria-describedby={
                 passwordsDoNotMatch ? "confirm-password-error" : undefined
               }
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              onChange={(event) => { setConfirmPassword(event.target.value); setFieldErrors((current) => ({ ...current, confirmPassword: undefined })); }}
               onBlur={() => setConfirmTouched(true)}
               className={`${passwordInputClass}${
                 passwordsDoNotMatch ? invalidInputClass : " border-line"
@@ -257,7 +321,7 @@ function RegisterPage() {
               id="confirm-password-error"
               className="text-sm font-medium text-red-600"
             >
-              Passwords don't match
+              {confirmPasswordError}
             </p>
           )}
         </div>
