@@ -39,6 +39,28 @@ export async function registerUser({
 }
 
 export async function loginUser({ userName, password }) {
+  // Staff accounts log in with email; students log in with username
+  if (userName.includes("@")) {
+    try {
+      const staffDto = await apiRequest("/staff/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: userName, password }),
+      });
+      return { user: toUser(staffDto, "ADMIN") };
+    } catch (staffError) {
+      const staffMsg = (staffError.message || "").toLowerCase();
+      if (staffMsg.includes("disabled") || staffMsg.includes("banned")) {
+        throw new Error("Something went wrong.", { cause: staffError });
+      }
+      if (staffError.status === 401 || staffError.status === 403) {
+        throw new Error("Invalid username or password.", {
+          cause: staffError,
+        });
+      }
+      throw staffError;
+    }
+  }
+
   try {
     const dto = await apiRequest("/auth/login", {
       method: "POST",
@@ -50,7 +72,7 @@ export async function loginUser({ userName, password }) {
     if (msg.includes("disabled") || msg.includes("banned")) {
       throw new Error("Something went wrong.", { cause: error });
     }
-    if (error.status === 401 || error.status === 403) {
+    if (error.status === 400 || error.status === 401 || error.status === 403) {
       try {
         const staffDto = await apiRequest("/staff/auth/login", {
           method: "POST",
