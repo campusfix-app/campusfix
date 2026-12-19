@@ -20,3 +20,14 @@ server:
       cookie:
         http-only: true
         same-site: lax
+
+app:
+  seed:
+    enabled: ${APP_SEED_ENABLED:false}
+    buildings-enabled: ${APP_SEED_BUILDINGS_ENABLED:true}
+    admin:
+      email: ${SEED_ADMIN_EMAIL:}
+      password: ${SEED_ADMIN_PASSWORD:}
+      employee-id: ${SEED_ADMIN_EMPLOYEE_ID:ADMIN-001}
+      first-name: ${SEED_ADMIN_FIRST_NAME:System}
+      last-name: ${SEED_ADMIN_LAST_NAME:Admin}

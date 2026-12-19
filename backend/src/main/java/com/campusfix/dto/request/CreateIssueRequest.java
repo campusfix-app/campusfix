@@ -45,16 +45,17 @@ public class CreateIssueRequest {
     private Severity severity;
 
     @NotBlank(message = "Room is required")
-    @Size(max = 80, message = "Room must not exceed 80 characters")
+    @Size(min = 1, max = 80, message = "Room must be between 1 and 80 characters")
     private String room;
 
     @NotBlank(message = "Description is required")
+    @Size(min = 5, max = 5000, message = "Description must be between 5 and 5000 characters")
     private String description;
 
     @Size(max = 500, message = "Photo URL must not exceed 500 characters")
     private String photoUrl;
 
     @NotBlank(message = "Title is required")
-    @Size(max = 255, message = "Title must not exceed 255 characters")
+    @Size(min = 3, max = 255, message = "Title must be between 3 and 255 characters")
     private String title;
 }

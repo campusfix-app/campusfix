@@ -4,6 +4,5 @@ public enum AreaType {
     LAB,
     LIBRARY,
     CLASS,
-    OFFICE,
-    OTHERS
+    OTHER
 }

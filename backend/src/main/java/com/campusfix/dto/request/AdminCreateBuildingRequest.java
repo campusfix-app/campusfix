@@ -5,14 +5,14 @@ import jakarta.validation.constraints.Size;
 
 public record AdminCreateBuildingRequest(
         @NotBlank(message = "Code of building cannot be blank")
-        @Size(max = 20, message = "Building code must not exceed 20 characters")
+        @Size(min = 2, max = 20, message = "Building code must be between 2 and 20 characters")
         String code,
 
         @NotBlank(message = "Name of building cannot be blank")
-        @Size(max = 120, message = "Building name must not exceed 120 characters")
+        @Size(min = 2, max = 120, message = "Building name must be between 2 and 120 characters")
         String name,
 
-        @Size(max = 60, message = "Zone must not exceed 60 characters")
+        @Size(min = 2, max = 60, message = "Zone must be between 2 and 60 characters")
         String zone,
 
         Boolean isActive
