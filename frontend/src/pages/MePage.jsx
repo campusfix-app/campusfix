@@ -5,7 +5,6 @@ import {
   ChevronRight,
   FileText,
   Info,
-  KeyRound,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -287,17 +286,6 @@ function MePage() {
             <InfoRow label="Facilities help" value="campusfixhelp@gmail.com" />
             <InfoRow label="App version" value="1.0.0" />
           </section>
-
-          <Link
-            to="/change-password"
-            className="flex min-h-[52px] items-center justify-between gap-3 rounded-3xl border border-line bg-surface px-5 py-3.5 shadow-sm transition hover:bg-chip"
-          >
-            <span className="flex items-center gap-3 text-sm font-semibold text-ink">
-              <KeyRound size={17} className="text-muted" aria-hidden="true" />
-              Change password
-            </span>
-            <ChevronRight size={17} className="text-muted" aria-hidden="true" />
-          </Link>
 
           <Link
             to="/settings"
