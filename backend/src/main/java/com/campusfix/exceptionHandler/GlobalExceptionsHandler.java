@@ -4,6 +4,7 @@ import com.campusfix.exceptions.*;
 import com.campusfix.exceptions.BuildingNotFoundException;
 import com.campusfix.exceptions.InactiveBuildingException;
 import com.campusfix.exceptions.IssueNotFoundException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -39,14 +40,36 @@ public class GlobalExceptionsHandler {
         return buildErrorResponse(HttpStatus.BAD_REQUEST,"Malformed request body");
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String,Object>> handlerMethodArgumentNotValid(MethodArgumentNotValidException e) {
-        String message = e.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
-                .reduce((a,b) -> a + "; " + b)
-                .orElse("Validation Failed");
-        return buildErrorResponse(HttpStatus.BAD_REQUEST,message);
+    public ResponseEntity<Map<String, Object>> handlerMethodArgumentNotValid(MethodArgumentNotValidException e) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        e.getBindingResult().getFieldErrors().forEach(err ->
+                fieldErrors.merge(
+                        err.getField(),
+                        err.getDefaultMessage() != null ? err.getDefaultMessage() : "Invalid value",
+                        (a, b) -> a + "; " + b
+                )
+        );
+        e.getBindingResult().getGlobalErrors().forEach(err ->
+                fieldErrors.merge(
+                        err.getObjectName(),
+                        err.getDefaultMessage() != null ? err.getDefaultMessage() : "Invalid request",
+                        (a, b) -> a + "; " + b
+                )
+        );
+        return buildValidationErrorResponse("Validation failed", fieldErrors);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleConstraintViolation(ConstraintViolationException e) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        e.getConstraintViolations().forEach(violation -> {
+            String path = violation.getPropertyPath() != null ? violation.getPropertyPath().toString() : "parameter";
+            int lastDot = path.lastIndexOf('.');
+            String field = lastDot >= 0 ? path.substring(lastDot + 1) : path;
+            String msg = violation.getMessage() != null ? violation.getMessage() : "Invalid value";
+            fieldErrors.merge(field, msg, (a, b) -> a + "; " + b);
+        });
+        return buildValidationErrorResponse("Validation failed", fieldErrors);
     }
     @ExceptionHandler(ReporterNotFoundException.class)
     public ResponseEntity<Map<String,Object>> handleReporterNotFound(ReporterNotFoundException e) {
@@ -92,5 +115,18 @@ public class GlobalExceptionsHandler {
         body.put("error",status.getReasonPhrase());
         body.put("message",message);
         return ResponseEntity.status(status).body(body);
+    }
+
+    private ResponseEntity<Map<String, Object>> buildValidationErrorResponse(
+            String message,
+            Map<String, String> fieldErrors
+    ) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now());
+        body.put("status", HttpStatus.BAD_REQUEST.value());
+        body.put("error", HttpStatus.BAD_REQUEST.getReasonPhrase());
+        body.put("message", message);
+        body.put("errors", fieldErrors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 }

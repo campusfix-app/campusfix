@@ -4,6 +4,7 @@ import com.campusfix.dto.request.AdminUpdateIssueRequest;
 import com.campusfix.dto.response.IssueResponse;
 import com.campusfix.security.userDetail.StaffUserDetails;
 import com.campusfix.services.IssueService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +18,7 @@ public class AdminIssueActionController {
     }
     @PatchMapping("update/{issueId}")
     public ResponseEntity<IssueResponse> updateIssue(@PathVariable Long issueId,
-                                                     @RequestBody AdminUpdateIssueRequest request,
+                                                     @Valid @RequestBody AdminUpdateIssueRequest request,
                                                      @AuthenticationPrincipal StaffUserDetails admin) {
         Long adminId = admin != null ? admin.getId() : null;
         IssueResponse updated = issueService.updateIssueAsAdmin(issueId,request,adminId);

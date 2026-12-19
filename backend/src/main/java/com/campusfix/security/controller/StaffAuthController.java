@@ -7,6 +7,7 @@ import com.campusfix.security.service.StaffAuthService;
 import com.campusfix.security.userDetail.StaffUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,14 +24,14 @@ public class StaffAuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<StaffResponseDTO> register(@RequestBody StaffRegisterRequestDTO request) {
+    public ResponseEntity<StaffResponseDTO> register(@Valid @RequestBody StaffRegisterRequestDTO request) {
         StaffResponseDTO response = staffAuthService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/login")
     public ResponseEntity<StaffResponseDTO> login(
-            @RequestBody StaffLoginRequestDTO request,
+            @Valid @RequestBody StaffLoginRequestDTO request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {

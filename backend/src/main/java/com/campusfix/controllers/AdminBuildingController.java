@@ -4,6 +4,7 @@ import com.campusfix.dto.request.AdminCreateBuildingRequest;
 import com.campusfix.dto.request.AdminUpdateBuildingRequest;
 import com.campusfix.dto.response.BuildingResponse;
 import com.campusfix.services.BuildingService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,14 +34,14 @@ public class AdminBuildingController {
     }
 
     @PostMapping
-    public ResponseEntity<BuildingResponse> createBuilding(@RequestBody AdminCreateBuildingRequest request) {
+    public ResponseEntity<BuildingResponse> createBuilding(@Valid @RequestBody AdminCreateBuildingRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(buildingService.createBuilding(request));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<BuildingResponse> updateBuilding(
             @PathVariable Long id,
-            @RequestBody AdminUpdateBuildingRequest request
+            @Valid @RequestBody AdminUpdateBuildingRequest request
     ) {
         return ResponseEntity.ok(buildingService.updateBuilding(id, request));
     }

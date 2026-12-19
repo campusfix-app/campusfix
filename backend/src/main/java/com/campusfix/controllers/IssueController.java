@@ -7,6 +7,7 @@ import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.repositories.IssueVoteRepository;
 import com.campusfix.security.userDetail.ReporterUserDetails;
 import com.campusfix.services.IssueService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,7 +27,7 @@ public class IssueController {
 
     // save issues
     @PostMapping("/create")
-    public ResponseEntity<IssueResponse> createIssue(@RequestBody CreateIssueRequest request,
+    public ResponseEntity<IssueResponse> createIssue(@Valid @RequestBody CreateIssueRequest request,
                                                      @AuthenticationPrincipal ReporterUserDetails userDetails) {
         if (userDetails == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
