@@ -293,7 +293,7 @@ function MePage() {
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-ink">
               <Settings size={17} className="text-muted" aria-hidden="true" />
-              Settings (Change Password)
+              Settings (Username & Password)
             </span>
             <ChevronRight size={17} className="text-muted" aria-hidden="true" />
           </Link>

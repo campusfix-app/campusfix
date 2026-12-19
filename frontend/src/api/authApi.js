@@ -96,11 +96,38 @@ export async function logoutUser() {
   ]);
 }
 
+export async function changeUsername({ newUsername }) {
+  const dto = await apiRequest("/auth/change-username", {
+    method: "PATCH",
+    body: JSON.stringify({ newUsername }),
+  });
+  return { user: toUser(dto, "STUDENT") };
+}
+
 export async function changePassword({ currentPassword, newPassword, role }) {
   const isStaff = role === "ADMIN" || role === "STAFF";
   const path = isStaff ? "/staff/auth/change-password" : "/auth/change-password";
   return apiRequest(path, {
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+export async function forgotPassword({ identifier }) {
+  const isStaffEmail = identifier.includes("@");
+  const path = isStaffEmail
+    ? "/staff/auth/forgot-password"
+    : "/auth/forgot-password";
+  return apiRequest(path, {
+    method: "POST",
+    body: JSON.stringify({ identifier }),
+  });
+}
+
+export async function resetPassword({ token, newPassword, isStaff = false }) {
+  const path = isStaff ? "/staff/auth/reset-password" : "/auth/reset-password";
+  return apiRequest(path, {
+    method: "POST",
+    body: JSON.stringify({ token, newPassword }),
   });
 }

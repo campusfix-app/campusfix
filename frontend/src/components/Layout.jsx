@@ -22,7 +22,12 @@ function Layout() {
   // The Staff tab only shows for staff/admin while they are inside /staff.
   const showStaffTab = isStaff && onStaff;
 
-  const showNav = !["/login", "/register"].includes(pathname);
+  const showNav = ![
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(pathname);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-bg text-ink">

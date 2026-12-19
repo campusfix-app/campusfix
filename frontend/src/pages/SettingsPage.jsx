@@ -1,14 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, KeyRound } from "lucide-react";
-import { changePassword } from "../api/authApi";
+import { ArrowLeft, Eye, EyeOff, KeyRound, UserPen } from "lucide-react";
+import { changePassword, changeUsername } from "../api/authApi";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 
 function SettingsPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { showToast } = useToast();
+  const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
+
+  // Username form (students only)
+  const [newUsername, setNewUsername] = useState(user?.userName ?? "");
+  const [savingUser, setSavingUser] = useState(false);
+  const [userError, setUserError] = useState("");
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState("");
@@ -18,6 +24,31 @@ function SettingsPage() {
   const [showNew, setShowNew] = useState(false);
   const [savingPass, setSavingPass] = useState(false);
   const [passError, setPassError] = useState("");
+
+  async function handleUsernameSubmit(e) {
+    e.preventDefault();
+    const trimmed = newUsername.trim();
+    if (trimmed.length < 3 || !/^[A-Za-z0-9_]+$/.test(trimmed)) {
+      setUserError(
+        "Username must be 3+ characters (letters, numbers, underscores only).",
+      );
+      return;
+    }
+
+    try {
+      setSavingUser(true);
+      setUserError("");
+      const result = await changeUsername({ newUsername: trimmed });
+      if (result?.user) {
+        setUser(result.user);
+      }
+      showToast({ type: "success", message: "Username updated." });
+    } catch (err) {
+      setUserError(err.message || "Could not update username.");
+    } finally {
+      setSavingUser(false);
+    }
+  }
 
   async function handlePasswordSubmit(e) {
     e.preventDefault();
@@ -79,9 +110,49 @@ function SettingsPage() {
           Settings
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Change your account password.
+          {isStaff
+            ? "Change your staff account password."
+            : "Update your username or change your password."}
         </p>
       </div>
+
+      {/* Change Username (Students) */}
+      {!isStaff && (
+        <form
+          onSubmit={handleUsernameSubmit}
+          className="space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6"
+        >
+          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+            <UserPen size={18} aria-hidden="true" />
+            Change username
+          </h2>
+
+          <label className="block space-y-1.5 text-sm font-semibold text-ink">
+            <span>New username</span>
+            <input
+              type="text"
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              placeholder="Letters, numbers, underscores"
+              className={inputClass}
+            />
+          </label>
+
+          {userError && (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {userError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={savingUser}
+            className="min-h-[44px] w-full rounded-full bg-accent px-5 text-sm font-bold text-ink transition hover:brightness-95 disabled:opacity-50"
+          >
+            {savingUser ? "Saving..." : "Save username"}
+          </button>
+        </form>
+      )}
 
       {/* Change Password */}
       <form
