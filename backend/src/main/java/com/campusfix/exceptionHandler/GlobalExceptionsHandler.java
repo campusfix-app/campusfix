@@ -80,6 +80,11 @@ public class GlobalExceptionsHandler {
         return buildValidationErrorResponse("Invalid request parameter", fieldErrors);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException e) {
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
     @ExceptionHandler(InvalidPasswordException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidPassword(InvalidPasswordException e) {
         return buildErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
