@@ -1,7 +1,13 @@
-import { Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, FileText, Mail, ShieldCheck } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ChevronRight, FileText, Info, Mail, ShieldCheck } from "lucide-react";
 
 const HELP_LINKS = [
+  {
+    to: "/help/about",
+    title: "About CampusFix",
+    subtitle: "How it works, the team, and app version",
+    icon: Info,
+  },
   {
     to: "/help/contact",
     title: "Contact Facilities",
@@ -23,16 +29,19 @@ const HELP_LINKS = [
 ];
 
 function HelpPage() {
+  const navigate = useNavigate();
+
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <Link
-          to="/me"
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          Me
-        </Link>
+          Back
+        </button>
       </div>
 
       <div>

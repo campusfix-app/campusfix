@@ -95,3 +95,18 @@ export async function logoutUser() {
     apiRequest("/staff/auth/logout", { method: "POST" }),
   ]);
 }
+
+export async function updateUsername({ username }) {
+  const dto = await apiRequest("/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify({ username }),
+  });
+  return { user: toUser(dto, "STUDENT") };
+}
+
+export async function changePassword({ currentPassword, newPassword }) {
+  return apiRequest("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
