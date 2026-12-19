@@ -1,7 +1,10 @@
 package com.campusfix.security.service;
 
 import com.campusfix.entities.dmo.ReporterUser;
+import com.campusfix.exceptions.AccountDisabledException;
+import com.campusfix.exceptions.ReporterNotFoundException;
 import com.campusfix.exceptions.UsernameAlreadyExists;
+import com.campusfix.security.dto.request.ChangeUsernameRequest;
 import com.campusfix.security.dto.request.ReporterLoginRequestDTO;
 import com.campusfix.security.dto.request.ReporterRegisterRequestDTO;
 import com.campusfix.security.dto.response.ReporterResponseDTO;
@@ -21,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -79,6 +83,47 @@ public class ReporterAuthService {
         return toResponse(reporterUserDetails.getUser());
 
     }
+    @Transactional
+    public ReporterResponseDTO changeUsername(
+            Long reporterId,
+            ChangeUsernameRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        ReporterUser user = reporterUserRepository.findById(reporterId)
+                .orElseThrow(() -> new ReporterNotFoundException("Reporter not found"));
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new AccountDisabledException("Account is disabled");
+        }
+
+        String cleanNewUsername = normalizeAndValidateUsername(request.newUsername());
+        if (cleanNewUsername.equals(user.getUsername())) {
+            return toResponse(user);
+        }
+        if (reporterUserRepository.existsByUsername(cleanNewUsername)) {
+            throw new UsernameAlreadyExists("Username already taken");
+        }
+
+        user.setUsername(cleanNewUsername);
+        ReporterUser saved = reporterUserRepository.save(user);
+
+        ReporterUserDetails updatedDetails = new ReporterUserDetails(saved);
+        Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (currentAuth != null) {
+            UsernamePasswordAuthenticationToken refreshedAuth = new UsernamePasswordAuthenticationToken(
+                    updatedDetails,
+                    currentAuth.getCredentials(),
+                    updatedDetails.getAuthorities()
+            );
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(refreshedAuth);
+            SecurityContextHolder.setContext(context);
+            securityContextRepository.saveContext(context, httpRequest, httpResponse);
+        }
+
+        return toResponse(saved);
+    }
+
     public void logout(HttpServletRequest request) {
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
