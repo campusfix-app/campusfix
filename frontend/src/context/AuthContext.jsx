@@ -43,6 +43,12 @@ export function AuthProvider({ children }) {
     return login({ userName: data.userName, password: data.password });
   }
 
+  async function refreshUser() {
+    const currentUser = await getCurrentUser();
+    setUser(currentUser);
+    return currentUser;
+  }
+
   async function logout() {
     try {
       await logoutUser();
@@ -57,6 +63,7 @@ export function AuthProvider({ children }) {
     loading,
     login,
     register,
+    refreshUser,
     logout,
     isLoggedIn: Boolean(user),
     isAdmin: user?.role === "ADMIN",
