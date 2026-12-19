@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
+  ChevronRight,
   FileText,
   LayoutDashboard,
   LogOut,
+  Mail,
   Plus,
   ShieldCheck,
   ThumbsUp,
@@ -34,6 +36,40 @@ function InfoRow({ label, value }) {
       <span className="text-sm font-semibold text-ink">{label}</span>
       <span className="truncate text-sm text-muted">{value}</span>
     </div>
+  );
+}
+
+function HelpSection() {
+  const rows = [
+    { to: "/help/contact", label: "Contact", icon: Mail },
+    { to: "/help/privacy", label: "Privacy Policy", icon: ShieldCheck },
+    { to: "/help/terms", label: "Terms & Rules", icon: FileText },
+  ];
+
+  return (
+    <section className="space-y-2">
+      <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-muted">
+        Help & About
+      </h2>
+      <div className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+        {rows.map((row) => {
+          const Icon = row.icon;
+          return (
+            <Link
+              key={row.to}
+              to={row.to}
+              className="flex min-h-[52px] items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-ink"
+            >
+              <span className="flex items-center gap-3 text-sm font-semibold text-ink">
+                <Icon size={17} className="text-muted" aria-hidden="true" />
+                {row.label}
+              </span>
+              <ChevronRight size={17} className="text-muted" aria-hidden="true" />
+            </Link>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -119,6 +155,7 @@ function MePage() {
             </Link>
           </div>
         </div>
+        <HelpSection />
         <Link
           to="/login"
           className="block text-center text-sm text-muted underline"
@@ -242,6 +279,8 @@ function MePage() {
             <InfoRow label="Facilities help" value="facilities@campusfix.edu" />
             <InfoRow label="App version" value="1.0.0" />
           </section>
+
+          <HelpSection />
 
           {/* Logout with confirm */}
           {confirming ? (
