@@ -96,16 +96,10 @@ export async function logoutUser() {
   ]);
 }
 
-export async function updateUsername({ username }) {
-  const dto = await apiRequest("/auth/me", {
-    method: "PATCH",
-    body: JSON.stringify({ username }),
-  });
-  return { user: toUser(dto, "STUDENT") };
-}
-
-export async function changePassword({ currentPassword, newPassword }) {
-  return apiRequest("/auth/change-password", {
+export async function changePassword({ currentPassword, newPassword, role }) {
+  const isStaff = role === "ADMIN" || role === "STAFF";
+  const path = isStaff ? "/staff/auth/change-password" : "/auth/change-password";
+  return apiRequest(path, {
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword }),
   });

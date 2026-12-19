@@ -1,19 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, KeyRound, UserPen } from "lucide-react";
-import { changePassword, updateUsername } from "../api/authApi";
+import { ArrowLeft, Eye, EyeOff, KeyRound } from "lucide-react";
+import { changePassword } from "../api/authApi";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 
 function SettingsPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { showToast } = useToast();
-
-  // Username form
-  const [username, setUsername] = useState(user?.userName ?? "");
-  const [savingUser, setSavingUser] = useState(false);
-  const [userError, setUserError] = useState("");
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState("");
@@ -23,28 +18,6 @@ function SettingsPage() {
   const [showNew, setShowNew] = useState(false);
   const [savingPass, setSavingPass] = useState(false);
   const [passError, setPassError] = useState("");
-
-  async function handleUsernameSubmit(e) {
-    e.preventDefault();
-    const trimmed = username.trim();
-    if (!trimmed) {
-      setUserError("Username is required.");
-      return;
-    }
-
-    try {
-      setSavingUser(true);
-      setUserError("");
-      await updateUsername({ username: trimmed });
-      showToast({ type: "success", message: "Username updated." });
-    } catch (err) {
-      setUserError(
-        err.message || "Could not update username. Backend endpoint may not be ready yet.",
-      );
-    } finally {
-      setSavingUser(false);
-    }
-  }
 
   async function handlePasswordSubmit(e) {
     e.preventDefault();
@@ -64,14 +37,21 @@ function SettingsPage() {
     try {
       setSavingPass(true);
       setPassError("");
-      await changePassword({ currentPassword, newPassword });
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      showToast({ type: "success", message: "Password changed." });
+      await changePassword({
+        currentPassword,
+        newPassword,
+        role: user?.role,
+      });
+      showToast({
+        type: "success",
+        message: "Password changed. Please log in again.",
+      });
+      await logout().catch(() => {});
+      navigate("/login", { replace: true });
     } catch (err) {
       setPassError(
-        err.message || "Could not change password. Please check your current password.",
+        err.message ||
+          "Could not change password. Please check your current password.",
       );
     } finally {
       setSavingPass(false);
@@ -99,45 +79,9 @@ function SettingsPage() {
           Settings
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Update your username or change your password.
+          Change your account password.
         </p>
       </div>
-
-      {/* Change Username */}
-      <form
-        onSubmit={handleUsernameSubmit}
-        className="space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6"
-      >
-        <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-          <UserPen size={18} aria-hidden="true" />
-          Change username
-        </h2>
-
-        <label className="block space-y-1.5 text-sm font-semibold text-ink">
-          <span>Username</span>
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Enter new username"
-            className={inputClass}
-          />
-        </label>
-
-        {userError && (
-          <p role="alert" className="text-sm font-medium text-red-600">
-            {userError}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={savingUser}
-          className="min-h-[44px] w-full rounded-full bg-accent px-5 text-sm font-bold text-ink transition hover:brightness-95 disabled:opacity-50"
-        >
-          {savingUser ? "Saving..." : "Save username"}
-        </button>
-      </form>
 
       {/* Change Password */}
       <form
