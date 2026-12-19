@@ -14,6 +14,8 @@ import MePage from "./pages/MePage";
 import MyReportsPage from "./pages/MyReportsPage";
 import HelpPage from "./pages/HelpPage";
 import ContactPage from "./pages/ContactPage";
+import AboutPage from "./pages/AboutPage";
+import SettingsPage from "./pages/SettingsPage";
 import LegalPage from "./components/LegalPage";
 import { PRIVACY_CONTENT, TERMS_CONTENT } from "./data/legal";
 
@@ -59,7 +61,16 @@ function AnimatedRoutes() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/help" element={<HelpPage />} />
+          <Route path="/help/about" element={<AboutPage />} />
           <Route path="/help/contact" element={<ContactPage />} />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/help/privacy"
             element={<LegalPage content={PRIVACY_CONTENT} />}

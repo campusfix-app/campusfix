@@ -4,10 +4,12 @@ import {
   CheckCircle2,
   ChevronRight,
   FileText,
+  Info,
   LayoutDashboard,
   LogOut,
   Mail,
   Plus,
+  Settings,
   ShieldCheck,
   ThumbsUp,
   User as UserIcon,
@@ -15,7 +17,13 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { getConfirmedIssues, getMyIssues } from "../api/issuesApi";
 
-function StatTile({ label, value, icon: Icon, iconBg = "bg-chip text-ink", to }) {
+function StatTile({
+  label,
+  value,
+  icon: Icon,
+  iconBg = "bg-chip text-ink",
+  to,
+}) {
   return (
     <Link
       to={to}
@@ -41,6 +49,7 @@ function InfoRow({ label, value }) {
 
 function HelpSection() {
   const rows = [
+    { to: "/help/about", label: "About CampusFix", icon: Info },
     { to: "/help/contact", label: "Contact", icon: Mail },
     { to: "/help/privacy", label: "Privacy Policy", icon: ShieldCheck },
     { to: "/help/terms", label: "Terms & Rules", icon: FileText },
@@ -64,7 +73,11 @@ function HelpSection() {
                 <Icon size={17} className="text-muted" aria-hidden="true" />
                 {row.label}
               </span>
-              <ChevronRight size={17} className="text-muted" aria-hidden="true" />
+              <ChevronRight
+                size={17}
+                className="text-muted"
+                aria-hidden="true"
+              />
             </Link>
           );
         })}
@@ -156,12 +169,6 @@ function MePage() {
           </div>
         </div>
         <HelpSection />
-        <Link
-          to="/login"
-          className="block text-center text-sm text-muted underline"
-        >
-          Staff? Log in here
-        </Link>
       </div>
     );
   }
@@ -276,9 +283,20 @@ function MePage() {
               value={formatHandle(user.userName)}
             />
             <InfoRow label="Role" value={roleLabel(user.role)} />
-            <InfoRow label="Facilities help" value="facilities@campusfix.edu" />
+            <InfoRow label="Facilities help" value="campusfixhelp@gmail.com" />
             <InfoRow label="App version" value="1.0.0" />
           </section>
+
+          <Link
+            to="/settings"
+            className="flex min-h-[52px] items-center justify-between gap-3 rounded-3xl border border-line bg-surface px-5 py-3.5 shadow-sm transition hover:bg-chip"
+          >
+            <span className="flex items-center gap-3 text-sm font-semibold text-ink">
+              <Settings size={17} className="text-muted" aria-hidden="true" />
+              Settings (Username & Password)
+            </span>
+            <ChevronRight size={17} className="text-muted" aria-hidden="true" />
+          </Link>
 
           <HelpSection />
 

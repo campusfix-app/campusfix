@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Clock, Mail, MapPin, Phone, Plus } from "lucide-react";
 import { CONTACT_INFO } from "../data/contact";
 
@@ -28,19 +28,21 @@ function ContactRow({ icon: Icon, label, value, href }) {
 }
 
 function ContactPage() {
+  const navigate = useNavigate();
   const emailIsPlaceholder = CONTACT_INFO.email.startsWith("TODO:");
   const phoneIsPlaceholder = CONTACT_INFO.phone.startsWith("TODO:");
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <Link
-          to="/help"
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          Help
-        </Link>
+          Back
+        </button>
       </div>
 
       <div>

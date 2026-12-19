@@ -1,18 +1,21 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { LEGAL_LAST_UPDATED } from "../data/legal";
 
 function LegalPage({ content }) {
+  const navigate = useNavigate();
+
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <Link
-          to="/help"
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          Help
-        </Link>
+          Back
+        </button>
       </div>
 
       <div>
