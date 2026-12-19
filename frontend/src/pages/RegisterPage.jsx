@@ -13,26 +13,34 @@ function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const [confirmTouched, setConfirmTouched] = useState(false);
   const [formError, setFormError] = useState("");
   const [showConnectionToast, setShowConnectionToast] = useState(false);
   const navigate = useNavigate();
 
+  const passwordTooShort = passwordTouched && password.length < 8;
   const passwordsDoNotMatch = confirmTouched && confirmPassword !== password;
 
   async function handleSubmit(event) {
     event.preventDefault();
 
+    setPasswordTouched(true);
     setConfirmTouched(true);
     setShowConnectionToast(false);
 
-    if (
-      !firstName.trim() ||
-      !userName.trim() ||
-      password.length < 8 ||
-      password !== confirmPassword
-    ) {
-      setFormError("Please check the fields above and try again.");
+    if (!firstName.trim() || !userName.trim()) {
+      setFormError("First name and username are required.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setFormError("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setFormError("Passwords don't match.");
       return;
     }
 
@@ -141,8 +149,13 @@ function RegisterPage() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               value={password}
+              aria-invalid={passwordTooShort}
+              aria-describedby={passwordTooShort ? "password-error" : undefined}
               onChange={(event) => setPassword(event.target.value)}
-              className={`${passwordInputClass} border-line`}
+              onBlur={() => setPasswordTouched(true)}
+              className={`${passwordInputClass}${
+                passwordTooShort ? invalidInputClass : " border-line"
+              }`}
             />
             <button
               type="button"
@@ -158,7 +171,13 @@ function RegisterPage() {
               )}
             </button>
           </div>
-          <p className="text-xs text-muted">At least 8 characters.</p>
+          {passwordTooShort ? (
+            <p id="password-error" className="text-sm font-medium text-red-600">
+              Password must be at least 8 characters.
+            </p>
+          ) : (
+            <p className="text-xs text-muted">At least 8 characters.</p>
+          )}
         </div>
 
         <div className="space-y-2">
