@@ -5,12 +5,22 @@ import { LEGAL_LAST_UPDATED } from "../data/legal";
 function LegalPage({ content }) {
   const navigate = useNavigate();
 
+  function handleBack() {
+    if (window.opener || window.history.length <= 1) {
+      window.close();
+      // Fallback if the browser blocks closing the tab
+      navigate("/login");
+      return;
+    }
+    navigate(-1);
+  }
+
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={handleBack}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <ArrowLeft size={16} aria-hidden="true" />
