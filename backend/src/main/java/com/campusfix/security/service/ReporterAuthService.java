@@ -22,8 +22,12 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 @Service
 public class ReporterAuthService {
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[A-Za-z0-9_]+$");
     private final ReporterUserRepository reporterUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationProvider reporterAuthenticationProvider;
@@ -39,7 +43,7 @@ public class ReporterAuthService {
         this.sessionRegistry = sessionRegistry;
     }
     public ReporterResponseDTO register(ReporterRegisterRequestDTO request) {
-        String cleanUsername = request.username().trim().toLowerCase();
+        String cleanUsername = normalizeAndValidateUsername(request.username());
 
         if (reporterUserRepository.existsByUsername(cleanUsername)) {
             throw new UsernameAlreadyExists("Username already taken");
@@ -57,8 +61,9 @@ public class ReporterAuthService {
     public ReporterResponseDTO login(ReporterLoginRequestDTO request,
                                      HttpServletRequest httpServletRequest,
                                      HttpServletResponse httpServletResponse) {
+        String cleanUsername = normalizeAndValidateUsername(request.username());
         Authentication authentication = reporterAuthenticationProvider.authenticate(
-                new UsernamePasswordAuthenticationToken(request.username().trim().toLowerCase(),request.password())
+                new UsernamePasswordAuthenticationToken(cleanUsername, request.password())
         );
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
@@ -81,6 +86,13 @@ public class ReporterAuthService {
             session.invalidate();
         }
     }
+    private String normalizeAndValidateUsername(String rawUsername) {
+        if (rawUsername == null || !USERNAME_PATTERN.matcher(rawUsername).matches()) {
+            throw new IllegalArgumentException("Username can only contain letters, numbers, and underscores");
+        }
+        return rawUsername.toLowerCase(Locale.ROOT);
+    }
+
     // helper method
     public ReporterResponseDTO toResponse(ReporterUser user) {
         return new ReporterResponseDTO(
