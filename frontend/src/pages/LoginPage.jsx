@@ -133,6 +133,21 @@ function LoginPage() {
           Create an account
         </Link>
       </p>
+
+      <div className="mt-4 flex items-center justify-center gap-4 text-xs text-muted">
+        <Link
+          to="/help/privacy"
+          className="underline decoration-muted/40 underline-offset-4 hover:text-ink"
+        >
+          Privacy
+        </Link>
+        <Link
+          to="/help/terms"
+          className="underline decoration-muted/40 underline-offset-4 hover:text-ink"
+        >
+          Terms
+        </Link>
+      </div>
     </motion.section>
   );
 }

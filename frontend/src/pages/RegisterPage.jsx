@@ -13,37 +13,41 @@ function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [firstNameTouched, setFirstNameTouched] = useState(false);
+  const [userNameTouched, setUserNameTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [confirmTouched, setConfirmTouched] = useState(false);
+  const [agreedToRules, setAgreedToRules] = useState(false);
+  const [rulesError, setRulesError] = useState("");
   const [formError, setFormError] = useState("");
   const [showConnectionToast, setShowConnectionToast] = useState(false);
   const navigate = useNavigate();
 
+  const firstNameInvalid = firstNameTouched && !firstName.trim();
+  const userNameInvalid = userNameTouched && !userName.trim();
   const passwordTooShort = passwordTouched && password.length < 8;
   const passwordsDoNotMatch = confirmTouched && confirmPassword !== password;
 
   async function handleSubmit(event) {
     event.preventDefault();
 
+    setFirstNameTouched(true);
+    setUserNameTouched(true);
     setPasswordTouched(true);
     setConfirmTouched(true);
     setShowConnectionToast(false);
 
-    if (!firstName.trim() || !userName.trim()) {
-      setFormError("First name and username are required.");
+    if (!firstName.trim() || !userName.trim() || password.length < 8 || password !== confirmPassword) {
+      setFormError("");
       return;
     }
 
-    if (password.length < 8) {
-      setFormError("Password must be at least 8 characters.");
+    if (!agreedToRules) {
+      setRulesError("You need to agree to continue");
       return;
     }
 
-    if (password !== confirmPassword) {
-      setFormError("Passwords don't match.");
-      return;
-    }
-
+    setRulesError("");
     setFormError("");
     setIsLoading(true);
 
@@ -90,7 +94,7 @@ function RegisterPage() {
         noValidate
         className="space-y-5 rounded-2xl border border-black/5 bg-white p-5 shadow-sm"
       >
-        {/* I want to change the full name field */}
+        {/* First Name */}
         <div className="space-y-2">
           <label htmlFor="firstName" className="block text-sm font-semibold">
             First Name *
@@ -99,10 +103,23 @@ function RegisterPage() {
             id="firstName"
             type="text"
             value={firstName}
+            aria-invalid={firstNameInvalid}
+            aria-describedby={firstNameInvalid ? "first-name-error" : undefined}
             onChange={(e) => setFirstName(e.target.value)}
-            className={`${inputClass} border-line`}
+            onBlur={() => setFirstNameTouched(true)}
+            className={`${inputClass}${
+              firstNameInvalid ? invalidInputClass : " border-line"
+            }`}
             placeholder="Enter first name"
           />
+          {firstNameInvalid && (
+            <p
+              id="first-name-error"
+              className="text-sm font-medium text-red-600"
+            >
+              First name is required.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -130,9 +147,22 @@ function RegisterPage() {
             autoComplete="username"
             placeholder="Choose a username"
             value={userName}
+            aria-invalid={userNameInvalid}
+            aria-describedby={userNameInvalid ? "username-error" : undefined}
             onChange={(e) => setUserName(e.target.value)}
-            className={`${inputClass} border-line`}
+            onBlur={() => setUserNameTouched(true)}
+            className={`${inputClass}${
+              userNameInvalid ? invalidInputClass : " border-line"
+            }`}
           />
+          {userNameInvalid && (
+            <p
+              id="username-error"
+              className="text-sm font-medium text-red-600"
+            >
+              Username is required.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -241,6 +271,67 @@ function RegisterPage() {
           <span>Other students can't see your name. Facilities staff can.</span>
         </p>
 
+        {/* Community rules summary */}
+        <div className="space-y-2 rounded-2xl border border-line bg-chip/60 p-4">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink">
+            Community rules
+          </p>
+          <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-ink/85">
+            <li>No fake, joke, duplicate, or spam reports.</li>
+            <li>No harassment, insults, or hate speech.</li>
+            <li>No impersonating students or staff.</li>
+            <li>No multiple accounts to inflate "Me too" counts.</li>
+          </ul>
+          <p className="text-xs font-medium text-muted">
+            Accounts that break these rules can be suspended or banned.
+          </p>
+        </div>
+
+        {/* Required consent checkbox */}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="agreeRules"
+            className="flex min-h-[44px] cursor-pointer items-start gap-3 text-xs leading-5 text-ink"
+          >
+            <input
+              id="agreeRules"
+              type="checkbox"
+              checked={agreedToRules}
+              onChange={(e) => {
+                setAgreedToRules(e.target.checked);
+                if (e.target.checked) setRulesError("");
+              }}
+              className="mt-0.5 h-5 w-5 shrink-0 rounded border-line accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            />
+            <span>
+              I have read and agree to the{" "}
+              <Link
+                to="/help/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline decoration-ink/40 underline-offset-2 hover:decoration-ink"
+              >
+                Terms & Rules
+              </Link>{" "}
+              and the{" "}
+              <Link
+                to="/help/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline decoration-ink/40 underline-offset-2 hover:decoration-ink"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+          {rulesError && (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {rulesError}
+            </p>
+          )}
+        </div>
+
         {formError && (
           <p role="alert" className="text-sm font-medium text-red-600">
             {formError}
@@ -249,8 +340,8 @@ function RegisterPage() {
 
         <button
           type="submit"
-          disabled={isLoading}
-          className="min-h-[44px] w-full rounded-xl bg-[#C8F135] px-4 py-3 font-bold text-ink transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70"
+          disabled={isLoading || !agreedToRules}
+          className="min-h-[44px] w-full rounded-xl bg-[#C8F135] px-4 py-3 font-bold text-ink transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isLoading ? "Creating account..." : "Create account"}
         </button>
