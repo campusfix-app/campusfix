@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { registerUser } from "../api/authApi";
 import { motion } from "framer-motion";
 
@@ -58,6 +58,7 @@ function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [showConnectionToast, setShowConnectionToast] = useState(false);
   const submissionInProgress = useRef(false);
+  const location = useLocation();
   const navigate = useNavigate();
 
   const firstNameError = fieldErrors.firstName || (firstNameTouched && !firstName.trim() ? "First name is required." : "");
@@ -110,7 +111,11 @@ function RegisterPage() {
         password,
       });
 
-      navigate("/login");
+      navigate("/login", {
+        state: location.state?.from
+          ? { from: location.state.from }
+          : undefined,
+      });
     } catch (error) {
       setShowConnectionToast(false);
       const backendFieldErrors = error.fieldErrors || {};
@@ -415,6 +420,11 @@ function RegisterPage() {
         Already have an account?{" "}
         <Link
           to="/login"
+          state={
+            location.state?.from
+              ? { from: location.state.from }
+              : undefined
+          }
           className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
           Log in
