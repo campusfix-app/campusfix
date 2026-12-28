@@ -2,11 +2,13 @@ package com.campusfix.services;
 
 import com.campusfix.dto.request.AdminUpdateIssueRequest;
 import com.campusfix.dto.request.CreateIssueRequest;
+import com.campusfix.dto.response.AdminIssueResponse;
 import com.campusfix.dto.response.IssueResponse;
 import com.campusfix.entities.dmo.Building;
 import com.campusfix.entities.dmo.Issue;
 import com.campusfix.entities.dmo.IssueVote;
 import com.campusfix.entities.dmo.ReporterUser;
+import com.campusfix.entities.dmo.StaffUser;
 import com.campusfix.entities.enums.IssueStatus;
 import com.campusfix.entities.enums.Severity;
 import com.campusfix.exceptions.*;
@@ -15,6 +17,7 @@ import com.campusfix.repositories.BuildingRepository;
 import com.campusfix.repositories.IssueRepository;
 import com.campusfix.repositories.IssueVoteRepository;
 import com.campusfix.security.repository.ReporterUserRepository;
+import com.campusfix.security.repository.StaffUserRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,15 +35,18 @@ public class IssueService {
     private final IssueRepository issueRepository;
     private final BuildingRepository buildingRepository;
     private final ReporterUserRepository reporterUserRepository;
+    private final StaffUserRepository staffUserRepository;
     private final IssueVoteRepository issueVoteRepository;
 
     public IssueService(IssueRepository issueRepository,
                         BuildingRepository buildingRepository,
                         ReporterUserRepository reporterUserRepository,
+                        StaffUserRepository staffUserRepository,
                         IssueVoteRepository issueVoteRepository) {
         this.issueRepository = issueRepository;
         this.buildingRepository = buildingRepository;
         this.reporterUserRepository = reporterUserRepository;
+        this.staffUserRepository = staffUserRepository;
         this.issueVoteRepository = issueVoteRepository;
     }
 
@@ -56,7 +62,7 @@ public class IssueService {
                 .orElseThrow(()-> new ReporterNotFoundException("No reporter found to report issues."));
 
         String normalizedRoom = request.getRoom() == null || request.getRoom().isBlank() ? null : request.getRoom().trim().toUpperCase(Locale.ROOT);
-        boolean hasActiveDuplicate = issueRepository.existsByReporterIdAndBuilding_IdAndAreaTypeAndIssueTypeAndRoomIgnoreCaseAndEscalatedFalseAndStatusNot(
+        boolean hasActiveDuplicate = issueRepository.existsByReporterIdAndBuilding_IdAndAreaTypeAndIssueTypeAndRoomIgnoreCaseAndEscalatedFalseAndStatusNotAndDeletedAtIsNull(
                 reporterId,request.getBuildingId(),request.getAreaType(),request.getIssueType(),normalizedRoom,IssueStatus.RESOLVED
         );
         if (hasActiveDuplicate) {
@@ -77,7 +83,7 @@ public class IssueService {
     }
     @Transactional(readOnly = true)
     public List<IssueResponse> getAllIssues(Long reporterId) {
-        return issueRepository.findByEscalatedFalse()
+        return issueRepository.findByEscalatedFalseAndDeletedAtIsNull()
                 .stream()
                 .map(issue -> toResponseWithReported(issue,reporterId))
                 .toList();
@@ -85,7 +91,7 @@ public class IssueService {
 
     @Transactional(readOnly = true)
     public IssueResponse findById(Long id,Long reporterId) {
-        Issue issue = issueRepository.findById(id)
+        Issue issue = issueRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new IssueNotFoundException(id));
         return toResponseWithReported(issue,reporterId);
     }
@@ -99,7 +105,7 @@ public class IssueService {
     @Transactional
     public IssueResponse meToo(Long issueId,Long reporterId) {
         escalateOverdueIssuesIfNeeded();
-        Issue activeIssue = issueRepository.findById(issueId)
+        Issue activeIssue = issueRepository.findByIdAndDeletedAtIsNull(issueId)
                 .orElseThrow(() -> new IssueNotFoundException(issueId));
         if (activeIssue.getReporter() != null && activeIssue.getReporter().getId().equals(reporterId)) {
             throw new DuplicateIssueException("Issue already reported");
@@ -113,13 +119,13 @@ public class IssueService {
         issueVoteRepository.save(issueVote);
         issueRepository.incrementReportCount(activeIssue.getId());
 
-        Issue updatedIssue = issueRepository.findById(activeIssue.getId())
+        Issue updatedIssue = issueRepository.findByIdAndDeletedAtIsNull(activeIssue.getId())
                 .orElseThrow(() -> new IssueNotFoundException(activeIssue.getId()));
         return IssueMapper.INSTANCE.toResponse(updatedIssue,true);
     }
     @Transactional
     public IssueResponse updateIssueAsAdmin(Long issueId, AdminUpdateIssueRequest request, Long adminStaffId) {
-        Issue issue = issueRepository.findById(issueId)
+        Issue issue = issueRepository.findByIdAndDeletedAtIsNull(issueId)
                 .orElseThrow(() -> new IssueNotFoundException(issueId));
 
         if (request.status() != null) {
@@ -165,6 +171,40 @@ public class IssueService {
 
         Issue saved = issueRepository.save(issue);
         return toResponseWithReported(saved, adminStaffId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminIssueResponse> getAllIssuesForAdmin() {
+        return issueRepository.findAllByDeletedAtIsNullOrderByAuditCreatedAtDesc()
+                .stream()
+                .map(IssueMapper.INSTANCE::toAdminResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AdminIssueResponse getIssueForAdmin(Long issueId) {
+        Issue issue = issueRepository.findByIdAndDeletedAtIsNull(issueId)
+                .orElseThrow(() -> new IssueNotFoundException(issueId));
+        return IssueMapper.INSTANCE.toAdminResponse(issue);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminIssueResponse> getDeletedIssuesForAdmin() {
+        return issueRepository.findAllByDeletedAtIsNotNullOrderByDeletedAtDesc()
+                .stream()
+                .map(IssueMapper.INSTANCE::toAdminResponse)
+                .toList();
+    }
+
+    @Transactional
+    public void softDeleteIssueAsAdmin(Long issueId, Long adminStaffId) {
+        Issue issue = issueRepository.findByIdAndDeletedAtIsNull(issueId)
+                .orElseThrow(() -> new IssueNotFoundException(issueId));
+        StaffUser admin = staffUserRepository.findById(adminStaffId)
+                .orElseThrow(() -> new ReporterNotFoundException("Admin user not found."));
+        issue.setDeletedAt(Instant.now());
+        issue.setDeletedBy(admin);
+        issueRepository.save(issue);
     }
 
     public List<IssueResponse> getMyReportedIssues(Long reporterId) {

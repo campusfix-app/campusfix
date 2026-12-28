@@ -16,6 +16,7 @@ function tabClass({ active = false, accent = false }) {
 function Layout() {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
   // On /staff/login AND /staff, the page is wider and the Staff tab is active.
   const onStaff = pathname.startsWith("/staff");
@@ -59,15 +60,17 @@ function Layout() {
                 <LayoutGrid size={17} aria-hidden="true" />
                 Feed
               </NavLink>
-              <NavLink
-                to="/report"
-                className={({ isActive }) =>
-                  tabClass({ active: isActive, accent: true })
-                }
-              >
-                <Plus size={17} aria-hidden="true" />
-                Report
-              </NavLink>
+              {!isAdmin && (
+                <NavLink
+                  to="/report"
+                  className={({ isActive }) =>
+                    tabClass({ active: isActive, accent: true })
+                  }
+                >
+                  <Plus size={17} aria-hidden="true" />
+                  Report
+                </NavLink>
+              )}
               <NavLink
                 to="/me"
                 className={tabClass({ active: pathname.startsWith("/me") })}
@@ -115,15 +118,17 @@ function Layout() {
               Feed
             </NavLink>
 
-            <NavLink
-              to="/report"
-              className={({ isActive }) =>
-                tabClass({ active: isActive, accent: true })
-              }
-            >
-              <Plus size={18} aria-hidden="true" />
-              Report
-            </NavLink>
+            {!isAdmin && (
+              <NavLink
+                to="/report"
+                className={({ isActive }) =>
+                  tabClass({ active: isActive, accent: true })
+                }
+              >
+                <Plus size={18} aria-hidden="true" />
+                Report
+              </NavLink>
+            )}
 
             <NavLink
               to="/me"

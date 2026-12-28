@@ -15,6 +15,7 @@ public interface IssueVoteRepository extends JpaRepository<IssueVote,Long> {
     FROM Issue i
     JOIN IssueVote v ON i.id = v.issueId
     WHERE v.reportedId = :reporterId
+      AND i.deletedAt IS NULL
     ORDER BY i.audit.createdAt DESC
 """)
     List<Issue> findVotedIssuesByReporterId(@Param("reporterId") Long reporterId);

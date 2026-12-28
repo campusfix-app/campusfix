@@ -10,6 +10,7 @@ import com.campusfix.services.IssueService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,11 +29,16 @@ public class IssueController {
     // save issues
     @PostMapping("/create")
     public ResponseEntity<IssueResponse> createIssue(@Valid @RequestBody CreateIssueRequest request,
-                                                     @AuthenticationPrincipal ReporterUserDetails userDetails) {
-        if (userDetails == null) {
+                                                     Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        IssueResponse response = issueService.createIssue(request,userDetails.getId());
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(auth -> "ROLE_ADMIN".equals(auth.getAuthority()));
+        if (isAdmin || !(authentication.getPrincipal() instanceof ReporterUserDetails userDetails)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        IssueResponse response = issueService.createIssue(request, userDetails.getId());
         return ResponseEntity.ok().body(response);
     }
     @GetMapping("/{id}")

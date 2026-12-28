@@ -5,13 +5,21 @@ import {
   CheckCircle2,
   Clock,
   RefreshCw,
+  Trash2,
   Users,
   Wrench,
   X,
 } from "lucide-react";
-import { getIssues, updateIssueAsAdmin } from "../api/issuesApi";
+import {
+  deleteIssueAsAdmin,
+  getAdminIssues,
+  getDeletedIssues,
+  getIssues,
+  updateIssueAsAdmin,
+} from "../api/issuesApi";
 import StaffUsersPanel from "../components/StaffUsersPanel";
 import StudentPasswordReset from "../components/StudentPasswordReset";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/timeAgo";
 import { getIssueText } from "../utils/issueText";
@@ -94,9 +102,13 @@ function StatusColumn({
 function StaffDashboardPage() {
   const location = useLocation();
   const initialSelectedId = location.state?.selectedId ?? null;
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState("issues"); // "issues" | "users"
+  const [activeTab, setActiveTab] = useState("issues"); // "issues" | "deleted" | "users"
   const [issues, setIssues] = useState([]);
+  const [deletedIssues, setDeletedIssues] = useState([]);
+  const [deletedLoading, setDeletedLoading] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
   const [severity, setSeverity] = useState("LOW");
@@ -105,6 +117,8 @@ function StaffDashboardPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const panelRef = useRef(null);
@@ -125,7 +139,7 @@ function StaffDashboardPage() {
     try {
       setLoading(true);
       setError("");
-      const data = await getIssues();
+      const data = isAdmin ? await getAdminIssues() : await getIssues();
       applyIssues(data.content ?? data, selectedIssue?.id ?? initialSelectedId);
     } catch (err) {
       setError(err.message || "Failed to load issues.");
@@ -134,10 +148,25 @@ function StaffDashboardPage() {
     }
   }
 
+  async function loadDeletedIssues() {
+    if (!isAdmin) return;
+    try {
+      setDeletedLoading(true);
+      setError("");
+      const data = await getDeletedIssues();
+      setDeletedIssues(Array.isArray(data) ? data : (data?.content ?? []));
+    } catch (err) {
+      setError(err.message || "Failed to load deleted issues.");
+    } finally {
+      setDeletedLoading(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
+    const fetchAll = isAdmin ? getAdminIssues() : getIssues();
 
-    getIssues()
+    fetchAll
       .then((data) => {
         if (!cancelled) applyIssues(data.content ?? data, initialSelectedId);
       })
@@ -164,6 +193,7 @@ function StaffDashboardPage() {
     setSeverity(issue.severity);
     setStatus(issue.status);
     setStatusNote(issue.statusNote ?? "");
+    setConfirmingDelete(false);
     setSavedMessage("");
     setError("");
   }
@@ -238,6 +268,25 @@ function StaffDashboardPage() {
     await savePatch(nextStatus, severity, statusNote, label);
   }
 
+  async function handleDeleteSelected() {
+    if (!isAdmin || !selectedIssue || deleting) return;
+    try {
+      setDeleting(true);
+      setError("");
+      await deleteIssueAsAdmin(selectedIssue.id);
+      setIssues((prev) => prev.filter((i) => i.id !== selectedIssue.id));
+      setSelectedIssue(null);
+      setConfirmingDelete(false);
+      showToast({ type: "success", message: "Issue deleted." });
+    } catch (err) {
+      const msg = err.message || "Failed to delete issue.";
+      setError(msg);
+      showToast({ type: "error", message: msg });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const pending = issues.filter((i) => i.status === "PENDING");
   const inProgress = issues.filter((i) => i.status === "IN_PROGRESS");
   const resolved = issues.filter((i) => i.status === "RESOLVED");
@@ -266,12 +315,18 @@ function StaffDashboardPage() {
             </span>
           </div>
           <h1 className="text-3xl font-bold text-ink">
-            {activeTab === "issues" ? "Issue Management" : "User Management"}
+            {activeTab === "issues"
+              ? "Issue Management"
+              : activeTab === "deleted"
+                ? "Deleted Issues"
+                : "User Management"}
           </h1>
           <p className="mt-1 text-muted">
             {activeTab === "issues"
               ? "Review and manage campus issues."
-              : "View registered students and ban or unban accounts."}
+              : activeTab === "deleted"
+                ? "Read-only archive of soft-deleted issues."
+                : "View registered students and ban or unban accounts."}
           </p>
         </div>
 
@@ -289,6 +344,23 @@ function StaffDashboardPage() {
               <Wrench size={15} aria-hidden="true" />
               Issues
             </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("deleted");
+                  loadDeletedIssues();
+                }}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition sm:text-sm ${
+                  activeTab === "deleted"
+                    ? "bg-ink text-white"
+                    : "text-ink/80 hover:bg-chip"
+                }`}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                Deleted
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab("users")}
@@ -313,11 +385,96 @@ function StaffDashboardPage() {
               Refresh
             </button>
           )}
+          {activeTab === "deleted" && isAdmin && (
+            <button
+              type="button"
+              onClick={loadDeletedIssues}
+              className="flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-chip"
+            >
+              <RefreshCw size={16} />
+              Refresh
+            </button>
+          )}
         </div>
       </div>
 
       {activeTab === "users" ? (
         <StaffUsersPanel />
+      ) : activeTab === "deleted" && isAdmin ? (
+        <section className="space-y-4">
+          {error && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+          {deletedLoading ? (
+            <div className="flex min-h-48 items-center justify-center text-muted">
+              <RefreshCw className="animate-spin" />
+              <span className="ml-2">Loading deleted issues...</span>
+            </div>
+          ) : deletedIssues.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-line bg-surface p-8 text-center text-sm text-muted">
+              No deleted issues.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {deletedIssues.map((item) => {
+                const reporterName =
+                  [item.reporterFirstName, item.reporterLastName]
+                    .filter(Boolean)
+                    .join(" ") || item.reporterUsername;
+                const deleterName =
+                  [item.deletedByFirstName, item.deletedByLastName]
+                    .filter(Boolean)
+                    .join(" ") || item.deletedByEmail;
+                return (
+                  <article
+                    key={item.id}
+                    className="rounded-3xl border border-line bg-surface p-5 shadow-sm"
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-muted">
+                        ISSUE #{item.id}
+                      </span>
+                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                        Deleted {timeAgo(item.deletedAt)}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-ink">
+                      {item.title || item.issueType}
+                    </h3>
+                    {item.description && (
+                      <p className="mt-1 line-clamp-2 text-sm text-muted">
+                        {item.description}
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs text-muted">
+                      {item.room} · {item.buildingName} · {item.status}
+                    </p>
+                    <div className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-muted">
+                      <p>
+                        <span className="font-semibold text-ink">Reporter:</span>{" "}
+                        {reporterName}
+                        {item.reporterUsername ? ` (@${item.reporterUsername})` : ""}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-ink">Deleted by:</span>{" "}
+                        {deleterName || "Unknown"}
+                        {item.deletedByEmail ? ` (${item.deletedByEmail})` : ""}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-ink">Deleted at:</span>{" "}
+                        {item.deletedAt
+                          ? new Date(item.deletedAt).toLocaleString()
+                          : "—"}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       ) : (
         <>
           {error && (
@@ -400,6 +557,18 @@ function StaffDashboardPage() {
                 {selectedCount} student{" "}
                 {selectedCount === 1 ? "report" : "reports"}
               </p>
+              {isAdmin && selectedIssue.reporterUsername && (
+                <p className="mb-1 text-xs font-medium text-muted">
+                  Reported by{" "}
+                  {[
+                    selectedIssue.reporterFirstName,
+                    selectedIssue.reporterLastName,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || selectedIssue.reporterUsername}{" "}
+                  (@{selectedIssue.reporterUsername})
+                </p>
+              )}
               <p className="mb-4 text-xs text-muted">
                 Reported {timeAgo(selectedIssue.createdAt)} · Updated{" "}
                 {timeAgo(selectedIssue.updatedAt ?? selectedIssue.createdAt)}
@@ -492,6 +661,45 @@ function StaffDashboardPage() {
                     ? "Update Issue"
                     : "Up to date ✓"}
               </button>
+
+              {isAdmin && (
+                <div className="mt-4 border-t border-line pt-4">
+                  {!confirmingDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDelete(true)}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-red-50 font-semibold text-red-700 transition hover:bg-red-100"
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      Delete Issue
+                    </button>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-center text-xs font-medium text-red-700">
+                        Soft-delete this issue? It will be hidden from all lists.
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={handleDeleteSelected}
+                          className="min-h-[44px] flex-1 rounded-full bg-red-600 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {deleting ? "Deleting..." : "Confirm delete"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => setConfirmingDelete(false)}
+                          className="min-h-[44px] flex-1 rounded-full border border-line bg-surface text-sm font-semibold text-ink hover:bg-chip"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl border border-dashed border-line bg-surface p-6 text-center">
