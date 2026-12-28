@@ -17,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -72,9 +73,14 @@ public class SecurityConfig {
                                                    DaoAuthenticationProvider staffAuthenticationProvider,
                                                    SessionRegistry sessionRegistry,
                                                    ActiveAccountEnforcementFilter activeAccountEnforcementFilter) {
+        CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfRepo.setCookiePath("/");
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(c -> c.spa())
+                .csrf(c -> {
+                    c.spa();
+                    c.csrfTokenRepository(csrfRepo);
+                })
 
                 .authenticationProvider(reporterAuthenticationProvider)
                 .authenticationProvider(staffAuthenticationProvider)
