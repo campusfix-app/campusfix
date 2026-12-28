@@ -1,6 +1,7 @@
 package com.campusfix.security.config;
 
 import com.campusfix.security.filter.ActiveAccountEnforcementFilter;
+import com.campusfix.security.filter.CsrfCookiePathMigrationFilter;
 import com.campusfix.security.service.ReporterUserDetailsService;
 import com.campusfix.security.service.StaffUserDetailsService;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -72,7 +74,8 @@ public class SecurityConfig {
                                                    DaoAuthenticationProvider reporterAuthenticationProvider,
                                                    DaoAuthenticationProvider staffAuthenticationProvider,
                                                    SessionRegistry sessionRegistry,
-                                                   ActiveAccountEnforcementFilter activeAccountEnforcementFilter) {
+                                                   ActiveAccountEnforcementFilter activeAccountEnforcementFilter,
+                                                   CsrfCookiePathMigrationFilter csrfCookiePathMigrationFilter) {
         CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepo.setCookiePath("/");
         http
@@ -88,6 +91,7 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .maximumSessions(-1)
                         .sessionRegistry(sessionRegistry))
+                .addFilterBefore(csrfCookiePathMigrationFilter, CsrfFilter.class)
                 .addFilterBefore(activeAccountEnforcementFilter, AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

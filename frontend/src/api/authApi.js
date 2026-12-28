@@ -58,7 +58,7 @@ export async function loginUser({ userName, password }) {
       if (staffMsg.includes("disabled") || staffMsg.includes("banned")) {
         throw new Error("Something went wrong.", { cause: staffError });
       }
-      if (staffError.status === 401 || staffError.status === 403) {
+      if (staffError.status === 401) {
         throw new Error("Invalid username or password.", {
           cause: staffError,
         });
@@ -78,7 +78,7 @@ export async function loginUser({ userName, password }) {
     if (msg.includes("disabled") || msg.includes("banned")) {
       throw new Error("Something went wrong.", { cause: error });
     }
-    if (error.status === 400 || error.status === 401 || error.status === 403) {
+    if (error.status === 400 || error.status === 401) {
       try {
         const staffDto = await apiRequest("/staff/auth/login", {
           method: "POST",
@@ -90,7 +90,7 @@ export async function loginUser({ userName, password }) {
         if (staffMsg.includes("disabled") || staffMsg.includes("banned")) {
           throw new Error("Something went wrong.", { cause: staffError });
         }
-        if (staffError.status === 401 || staffError.status === 403) {
+        if (staffError.status === 401) {
           throw new Error("Invalid username or password.", {
             cause: staffError,
           });
