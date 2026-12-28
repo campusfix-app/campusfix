@@ -90,9 +90,9 @@ public class GlobalExceptionsHandler {
         return buildErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    @ExceptionHandler(InvalidResetTokenException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidResetToken(InvalidResetTokenException e) {
-        return buildErrorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    @ExceptionHandler(StudentNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleStudentNotFound(StudentNotFoundException e) {
+        return buildErrorResponse(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     @ExceptionHandler(AccountDisabledException.class)

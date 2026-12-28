@@ -9,6 +9,7 @@ function toUser(dto, fallbackRole = "STUDENT") {
     lastName: dto.lastName ?? "",
     userName: dto.username ?? dto.email,
     role: dto.role ?? fallbackRole,
+    mustChangePassword: Boolean(dto.mustChangePassword),
   };
 }
 
@@ -25,13 +26,19 @@ export async function registerUser({
         username: userName,
         password,
         firstName,
-        lastName,
+        lastName: lastName || null,
       }),
     });
     return { user: toUser(dto, "STUDENT") };
   } catch (error) {
     if (error.status === 409) {
-      throw new Error("Username already taken.", { cause: error });
+      const takenError = new Error("Username already taken.", { cause: error });
+      takenError.status = error.status;
+      takenError.data = error.data;
+      takenError.fieldErrors = {
+        username: "That username is already taken",
+      };
+      throw takenError;
     }
     throw error;
   }
@@ -135,21 +142,9 @@ export async function changePassword({ currentPassword, newPassword, role }) {
   });
 }
 
-export async function forgotPassword({ identifier }) {
-  const isStaffEmail = identifier.includes("@");
-  const path = isStaffEmail
-    ? "/staff/auth/forgot-password"
-    : "/auth/forgot-password";
-  return apiRequest(path, {
+export async function resetStudentPassword({ username }) {
+  return apiRequest("/admin/user/reset-password", {
     method: "POST",
-    body: JSON.stringify({ identifier }),
-  });
-}
-
-export async function resetPassword({ token, newPassword, isStaff = false }) {
-  const path = isStaff ? "/staff/auth/reset-password" : "/auth/reset-password";
-  return apiRequest(path, {
-    method: "POST",
-    body: JSON.stringify({ token, newPassword }),
+    body: JSON.stringify({ username }),
   });
 }

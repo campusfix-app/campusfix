@@ -74,7 +74,8 @@ public class SecurityConfig {
                                                    ActiveAccountEnforcementFilter activeAccountEnforcementFilter) {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(c -> c.disable())
+                .csrf(c -> c.spa())
+
                 .authenticationProvider(reporterAuthenticationProvider)
                 .authenticationProvider(staffAuthenticationProvider)
                 .sessionManagement(session -> session
@@ -84,8 +85,8 @@ public class SecurityConfig {
                 .addFilterBefore(activeAccountEnforcementFilter, AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/auth/register", "/auth/login", "/auth/logout", "/auth/forgot-password", "/auth/reset-password").permitAll()
-                        .requestMatchers("/staff/auth/login", "/staff/auth/logout", "/staff/auth/forgot-password", "/staff/auth/reset-password").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login", "/auth/logout").permitAll()
+                        .requestMatchers("/staff/auth/login", "/staff/auth/logout").permitAll()
                         .requestMatchers("/staff/auth/register").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/issues", "/issues/**", "/issue/all", "/api/issues", "/api/issues/**", "/api/issue/all").permitAll()
@@ -95,9 +96,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedOrigins(List.of("http://localhost:5173", "https://campusfix-tan-five.vercel.app"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Content-Type", "X-Session-Id", "Authorization"));
+        config.setAllowedHeaders(List.of("Content-Type", "X-Session-Id", "Authorization", "X-XSRF-TOKEN"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

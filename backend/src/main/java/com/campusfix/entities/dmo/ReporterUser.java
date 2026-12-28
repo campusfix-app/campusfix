@@ -29,4 +29,7 @@ public class ReporterUser extends BaseEntity {
 
     @Column(name = "is_active",nullable = false)
     private Boolean isActive = Boolean.TRUE;
+
+    @Column(name = "must_change_password", nullable = false)
+    private Boolean mustChangePassword = Boolean.FALSE;
 }

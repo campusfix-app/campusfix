@@ -1,43 +1,33 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, KeyRound } from "lucide-react";
-import { forgotPassword } from "../api/authApi";
+import { ArrowLeft, Clock, Mail, MapPin, Phone } from "lucide-react";
+import { CONTACT_INFO } from "../data/contact";
+
+function isValidDetail(value) {
+  if (!value || typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return !/todo|\.{3,}|placeholder/i.test(trimmed);
+}
 
 function ForgotPasswordPage() {
-  const [identifier, setIdentifier] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [sentMessage, setSentMessage] = useState("");
+  const showEmail = isValidDetail(CONTACT_INFO.email);
+  const showPhone = isValidDetail(CONTACT_INFO.phone);
+  const showLocation = isValidDetail(CONTACT_INFO.location);
+  const showHours = isValidDetail(CONTACT_INFO.officeHours);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const trimmed = identifier.trim();
-    if (trimmed.length < 3) {
-      setError("Enter your username or staff email (at least 3 characters).");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      setError("");
-      const res = await forgotPassword({ identifier: trimmed });
-      setSentMessage(
-        res?.message ||
-          "If an account matches that identifier, reset instructions have been sent.",
-      );
-    } catch (err) {
-      setError(err.message || "Could not request password reset.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const steps = [
+    "1. Go to the facilities office or contact them (details below).",
+    "2. Tell them your username.",
+    "3. They'll give you a temporary password.",
+    "4. Log in with it and choose a new password.",
+  ];
 
   return (
-    <section className="mx-auto max-w-md space-y-5">
+    <section className="mx-auto max-w-lg space-y-6">
       <div>
         <Link
           to="/login"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-chip"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to login
@@ -49,65 +39,73 @@ function ForgotPasswordPage() {
           Forgot password
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Enter your student username or staff email to get a reset token.
+          Student accounts don&apos;t use email, so staff at the facilities office
+          will reset your password in person.
         </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-2xl border border-black/5 bg-white p-5 shadow-sm"
-      >
-        <label className="block space-y-2 text-sm font-semibold text-ink">
-          <span>Username or email</span>
-          <input
-            type="text"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="e.g. eyosiyas or admin@campusfix.edu"
-            className="min-h-[44px] w-full rounded-xl border border-line bg-white px-3 text-base outline-none transition focus:border-ink/50 focus:ring-2 focus:ring-lime/50"
-          />
-        </label>
-
-        {error && (
-          <p role="alert" className="text-sm font-medium text-red-600">
-            {error}
-          </p>
-        )}
-
-        {sentMessage && (
-          <div
-            role="status"
-            className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
-          >
-            <p className="font-medium">{sentMessage}</p>
-            <Link
-              to="/reset-password"
-              state={{ isStaff: identifier.includes("@") }}
-              className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4"
+      <div className="space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-muted">
+          How to reset your password
+        </h2>
+        <ol className="space-y-3 text-sm leading-relaxed text-ink">
+          {steps.map((step) => (
+            <li
+              key={step}
+              className="rounded-2xl border border-line bg-bg px-4 py-3 font-medium"
             >
-              <KeyRound size={15} aria-hidden="true" />
-              Enter reset token →
-            </Link>
-          </div>
-        )}
+              {step}
+            </li>
+          ))}
+        </ol>
+      </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="min-h-[44px] w-full rounded-xl bg-[#C8F135] px-4 py-3 font-bold text-ink transition hover:brightness-95 disabled:opacity-60"
-        >
-          {submitting ? "Sending..." : "Request reset token"}
-        </button>
-      </form>
+      <div className="space-y-3 rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+        <h2 className="text-base font-bold text-ink">
+          {isValidDetail(CONTACT_INFO.officeName)
+            ? CONTACT_INFO.officeName
+            : "Facilities Office"}
+        </h2>
 
-      <p className="text-center text-sm text-muted">
-        Already have a token?{" "}
-        <Link
-          to="/reset-password"
-          className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-        >
-          Reset password
-        </Link>
+        <div className="space-y-2.5 text-sm">
+          {showLocation && (
+            <div className="flex items-center gap-3 text-ink">
+              <MapPin size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <span>{CONTACT_INFO.location}</span>
+            </div>
+          )}
+
+          {showHours && (
+            <div className="flex items-center gap-3 text-ink">
+              <Clock size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <span>{CONTACT_INFO.officeHours}</span>
+            </div>
+          )}
+
+          {showEmail && (
+            <a
+              href={`mailto:${CONTACT_INFO.email}`}
+              className="flex min-h-[44px] items-center gap-3 rounded-2xl border border-line bg-bg px-4 py-2 font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <Mail size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <span className="truncate">{CONTACT_INFO.email}</span>
+            </a>
+          )}
+
+          {showPhone && (
+            <a
+              href={`tel:${CONTACT_INFO.phone.replace(/\s+/g, "")}`}
+              className="flex min-h-[44px] items-center gap-3 rounded-2xl border border-line bg-bg px-4 py-2 font-semibold text-ink transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <Phone size={17} className="shrink-0 text-muted" aria-hidden="true" />
+              <span>{CONTACT_INFO.phone}</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      <p className="rounded-2xl border border-line bg-chip/60 px-4 py-3 text-center text-sm font-medium text-ink">
+        Staff accounts: contact the system administrator.
       </p>
     </section>
   );

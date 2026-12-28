@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { getIssues, updateIssueAsAdmin } from "../api/issuesApi";
 import StaffUsersPanel from "../components/StaffUsersPanel";
+import StudentPasswordReset from "../components/StudentPasswordReset";
 import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/timeAgo";
 import { getIssueText } from "../utils/issueText";
@@ -503,6 +504,8 @@ function StaffDashboardPage() {
           )}
         </div>
       </div>
+
+          <StudentPasswordReset />
         </>
       )}
     </div>

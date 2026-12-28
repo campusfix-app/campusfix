@@ -31,9 +31,3 @@ app:
       employee-id: ${SEED_ADMIN_EMPLOYEE_ID:ADMIN-001}
       first-name: ${SEED_ADMIN_FIRST_NAME:System}
       last-name: ${SEED_ADMIN_LAST_NAME:Admin}
-  security:
-    reset-token-ttl-minutes: ${RESET_TOKEN_TTL_MINUTES:20}
-  mail:
-    log-token: ${APP_MAIL_LOG_TOKEN:false}
-    smtp:
-      host: ${SMTP_HOST:}

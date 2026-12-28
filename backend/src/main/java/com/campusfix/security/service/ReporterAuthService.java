@@ -145,7 +145,8 @@ public class ReporterAuthService {
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
-                user.getIsActive()
+                user.getIsActive(),
+                Boolean.TRUE.equals(user.getMustChangePassword())
         );
     }
 }

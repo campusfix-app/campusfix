@@ -28,12 +28,22 @@ function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login({
+      const result = await login({
         userName: userName.trim(),
         password,
       });
 
-      navigate(routeLocation.state?.from?.pathname ?? "/");
+      const loggedUser = result?.user;
+      const isStaff =
+        loggedUser?.role === "ADMIN" || loggedUser?.role === "STAFF";
+      if (!isStaff && loggedUser?.mustChangePassword) {
+        navigate("/change-password", { replace: true });
+        return;
+      }
+
+      const from = routeLocation.state?.from;
+      const returnPath = typeof from === "string" ? from : from?.pathname;
+      navigate(returnPath || "/", { replace: true });
     } catch (error) {
       if (error?.message === "Something went wrong.") {
         setError("Something went wrong. Contact our support team.");
@@ -136,6 +146,11 @@ function LoginPage() {
         New here?{" "}
         <Link
           to="/register"
+          state={
+            routeLocation.state?.from
+              ? { from: routeLocation.state.from }
+              : undefined
+          }
           className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
           Create an account
