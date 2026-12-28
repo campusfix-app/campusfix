@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Info, Plus } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { confirmIssue, getIssueById } from "../api/issuesApi";
 import IssuePhoto from "../components/IssuePhoto";
 import OverdueBadge from "../components/OverdueBadge";
@@ -13,13 +13,18 @@ function IssueDetailPage() {
   const { id } = useParams();
   const [loadedIssue, setLoadedIssue] = useState({
     id: null,
+    attempt: -1,
     issue: null,
     notFound: false,
+    failed: false,
   });
+  const [retryCount, setRetryCount] = useState(0);
   const [error, setError] = useState("");
-  const loading = loadedIssue.id !== id;
+  const loading = loadedIssue.id !== id || loadedIssue.attempt !== retryCount;
   const issue = loading ? null : loadedIssue.issue;
   const notFound = !loading && loadedIssue.notFound;
+  const loadFailed = !loading && loadedIssue.failed;
+  const location = useLocation();
   const navigate = useNavigate();
   const { user, isLoggedIn, loading: authLoading } = useAuth();
   const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
@@ -29,27 +34,46 @@ function IssueDetailPage() {
 
     getIssueById(id)
       .then((data) => {
-        if (!cancelled) setLoadedIssue({ id, issue: data, notFound: false });
-      })
-      .catch((loadError) => {
         if (!cancelled) {
           setLoadedIssue({
             id,
-            issue: null,
-            notFound: loadError.status === 404,
+            attempt: retryCount,
+            issue: data,
+            notFound: false,
+            failed: false,
           });
         }
+      })
+      .catch((loadError) => {
+        if (cancelled) return;
+        if (loadError.status === 401 || loadError.status === 403) {
+          navigate("/login", {
+            state: { from: location.pathname },
+            replace: true,
+          });
+          return;
+        }
+        setLoadedIssue({
+          id,
+          attempt: retryCount,
+          issue: null,
+          notFound: loadError.status === 404,
+          failed: loadError.status !== 404,
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, location.pathname, navigate, retryCount]);
 
   async function handleConfirm() {
     if (authLoading) return;
     if (!isLoggedIn) {
-      navigate("/login", { state: { from: { pathname: `/issues/${id}` } } });
+      navigate("/login", {
+        state: { from: location.pathname },
+        replace: true,
+      });
       return;
     }
     try {
@@ -70,8 +94,11 @@ function IssueDetailPage() {
         return;
       }
       // 👇 new: session expired, send them to log in
-      if (err.status === 401) {
-        navigate("/login", { state: { from: { pathname: `/issues/${id}` } } });
+      if (err.status === 401 || err.status === 403) {
+        navigate("/login", {
+          state: { from: location.pathname },
+          replace: true,
+        });
         return;
       }
       setError(err.message || "Couldn't add your report. Try again.");
@@ -94,6 +121,24 @@ function IssueDetailPage() {
         </div>
         <div className="mt-6 h-9 w-2/3 rounded-full bg-line" />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <section className="rounded-3xl border border-line bg-surface p-8 text-center">
+        <h1 className="text-2xl font-bold text-ink">Something went wrong</h1>
+        <p className="mt-2 text-sm text-muted">
+          We couldn&apos;t load this issue. Please try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => setRetryCount((count) => count + 1)}
+          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white"
+        >
+          Retry
+        </button>
+      </section>
     );
   }
 
