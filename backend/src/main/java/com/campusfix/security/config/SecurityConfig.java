@@ -74,7 +74,7 @@ public class SecurityConfig {
                                                    ActiveAccountEnforcementFilter activeAccountEnforcementFilter) {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(c -> c.disable())
+                .csrf(c -> c.spa())
                 .authenticationProvider(reporterAuthenticationProvider)
                 .authenticationProvider(staffAuthenticationProvider)
                 .sessionManagement(session -> session
