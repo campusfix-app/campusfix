@@ -70,5 +70,12 @@ public class Issue extends BaseEntity {
 
     @Column(name = "title",length = 255)
     private String title;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deleted_by")
+    private StaffUser deletedBy;
 }
 

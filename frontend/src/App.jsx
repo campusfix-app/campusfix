@@ -46,7 +46,7 @@ function AnimatedRoutes() {
           <Route
             path="/report"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute disallowedRoles={["ADMIN"]}>
                 <ReportIssuePage />
               </ProtectedRoute>
             }

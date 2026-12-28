@@ -77,3 +77,25 @@ export function updateIssueAsAdmin(issueId, { status, severity, statusNote }) {
     body: JSON.stringify({ status, severity, statusNote }),
   });
 }
+
+// Admin: list active issues with reporter details.
+export function getAdminIssues() {
+  return apiRequest("/admin/issue/all");
+}
+
+// Admin: get single active issue with reporter details.
+export function getAdminIssueById(issueId) {
+  return apiRequest(`/admin/issue/${issueId}`);
+}
+
+// Admin: list soft-deleted issues (read-only).
+export function getDeletedIssues() {
+  return apiRequest("/admin/issue/deleted");
+}
+
+// Admin: soft-delete an issue.
+export function deleteIssueAsAdmin(issueId) {
+  return apiRequest(`/admin/issue/${issueId}`, {
+    method: "DELETE",
+  });
+}

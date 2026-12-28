@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Info, Plus } from "lucide-react";
+import { ArrowLeft, Info, Plus, Trash2 } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { confirmIssue, getIssueById } from "../api/issuesApi";
+import {
+  confirmIssue,
+  deleteIssueAsAdmin,
+  getAdminIssueById,
+  getIssueById,
+} from "../api/issuesApi";
 import IssuePhoto from "../components/IssuePhoto";
 import OverdueBadge from "../components/OverdueBadge";
 import SeverityPill from "../components/SeverityPill";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/timeAgo";
 
 function IssueDetailPage() {
@@ -20,6 +26,8 @@ function IssueDetailPage() {
   });
   const [retryCount, setRetryCount] = useState(0);
   const [error, setError] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const loading = loadedIssue.id !== id || loadedIssue.attempt !== retryCount;
   const issue = loading ? null : loadedIssue.issue;
   const notFound = !loading && loadedIssue.notFound;
@@ -27,12 +35,15 @@ function IssueDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isLoggedIn, loading: authLoading } = useAuth();
+  const { showToast } = useToast();
+  const isAdmin = user?.role === "ADMIN";
   const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
 
   useEffect(() => {
     let cancelled = false;
+    const fetchIssue = isAdmin ? getAdminIssueById(id) : getIssueById(id);
 
-    getIssueById(id)
+    fetchIssue
       .then((data) => {
         if (!cancelled) {
           setLoadedIssue({
@@ -65,7 +76,7 @@ function IssueDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, location.pathname, navigate, retryCount]);
+  }, [id, isAdmin, location.pathname, navigate, retryCount]);
 
   async function handleConfirm() {
     if (authLoading) return;
@@ -102,6 +113,22 @@ function IssueDetailPage() {
         return;
       }
       setError(err.message || "Couldn't add your report. Try again.");
+    }
+  }
+
+  async function handleDelete() {
+    if (!isAdmin || deleting) return;
+    try {
+      setDeleting(true);
+      setError("");
+      await deleteIssueAsAdmin(id);
+      showToast({ type: "success", message: "Issue deleted." });
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err.message || "Couldn't delete this issue. Try again.");
+      setConfirmingDelete(false);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -185,6 +212,16 @@ function IssueDetailPage() {
           {issue.room} · {issue.buildingName} · {timeAgo(issue.createdAt)}
         </p>
 
+        {isAdmin && issue.reporterUsername && (
+          <p className="mt-1 text-xs font-medium text-muted">
+            Reported by{" "}
+            {[issue.reporterFirstName, issue.reporterLastName]
+              .filter(Boolean)
+              .join(" ") || issue.reporterUsername}{" "}
+            (@{issue.reporterUsername})
+          </p>
+        )}
+
         <h1 className="mt-2 text-2xl font-bold leading-tight text-ink">
           {issue.title ?? issue.description}
         </h1>
@@ -240,6 +277,36 @@ function IssueDetailPage() {
               {!disabled && <Plus size={18} aria-hidden="true" />}
               {buttonLabel}
             </button>
+          )}
+          {isAdmin && !confirmingDelete && (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              Delete issue
+            </button>
+          )}
+          {isAdmin && confirmingDelete && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleDelete}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-red-600 px-4 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Confirm delete"}
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmingDelete(false)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-chip"
+              >
+                Cancel
+              </button>
+            </div>
           )}
         </div>
 
