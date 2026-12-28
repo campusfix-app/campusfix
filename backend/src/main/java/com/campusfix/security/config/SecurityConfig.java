@@ -74,7 +74,8 @@ public class SecurityConfig {
                                                    ActiveAccountEnforcementFilter activeAccountEnforcementFilter) {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(c -> c.disable())
+                .csrf(c -> c.spa())
+
                 .authenticationProvider(reporterAuthenticationProvider)
                 .authenticationProvider(staffAuthenticationProvider)
                 .sessionManagement(session -> session
@@ -95,9 +96,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedOrigins(List.of("http://localhost:5173", "https://campusfix-tan-five.vercel.app"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Content-Type", "X-Session-Id", "Authorization"));
+        config.setAllowedHeaders(List.of("Content-Type", "X-Session-Id", "Authorization", "X-XSRF-TOKEN"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

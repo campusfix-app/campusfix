@@ -26,13 +26,19 @@ export async function registerUser({
         username: userName,
         password,
         firstName,
-        lastName,
+        lastName: lastName || null,
       }),
     });
     return { user: toUser(dto, "STUDENT") };
   } catch (error) {
     if (error.status === 409) {
-      throw new Error("Username already taken.", { cause: error });
+      const takenError = new Error("Username already taken.", { cause: error });
+      takenError.status = error.status;
+      takenError.data = error.data;
+      takenError.fieldErrors = {
+        username: "That username is already taken",
+      };
+      throw takenError;
     }
     throw error;
   }
